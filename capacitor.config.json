@@ -1,0 +1,9 @@
+{
+  "appId": "com.smallpotatostuff.newbaby",
+  "appName": "New Baby",
+  "webDir": "web",
+  "backgroundColor": "#F3F5FB",
+  "android": {
+    "allowMixedContent": false
+  }
+}

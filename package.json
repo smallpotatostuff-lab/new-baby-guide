@@ -1,0 +1,19 @@
+{
+  "name": "new-baby-guide",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Welcoming a New Baby: offline guide for expecting parents",
+  "license": "UNLICENSED",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0"
+  }
+}

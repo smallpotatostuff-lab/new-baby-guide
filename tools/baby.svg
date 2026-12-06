@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="skin" cx="45%" cy="38%" r="65%">
+      <stop offset="0" stop-color="#FFE6CF"/><stop offset="0.7" stop-color="#FCD2AE"/><stop offset="1" stop-color="#F3BD93"/>
+    </radialGradient>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#4F6BF0"/><stop offset="1" stop-color="#3452E1"/>
+    </radialGradient>
+  </defs>
+  <rect id="bgrect" width="1024" height="1024" fill="url(#bg)"/>
+  <g id="baby" transform="translate(512 548)">
+    <!-- ears -->
+    <ellipse cx="-262" cy="30" rx="58" ry="70" fill="#F7C6A0"/>
+    <ellipse cx="-262" cy="30" rx="30" ry="40" fill="#EFAE86"/>
+    <ellipse cx="262" cy="30" rx="58" ry="70" fill="#F7C6A0"/>
+    <ellipse cx="262" cy="30" rx="30" ry="40" fill="#EFAE86"/>
+    <!-- head -->
+    <ellipse cx="0" cy="0" rx="270" ry="262" fill="url(#skin)"/>
+    <!-- shine on the bald head -->
+    <ellipse cx="-95" cy="-165" rx="70" ry="34" fill="#FFFFFF" opacity="0.45" transform="rotate(-22 -95 -165)"/>
+    <!-- the one hair -->
+    <path d="M 0 -258 C -10 -330, 40 -380, 85 -360 C 130 -340, 115 -280, 70 -285 C 35 -289, 38 -325, 65 -327"
+          fill="none" stroke="#5A3A22" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- eyes: happy sleepy arcs -->
+    <path d="M -140 10 Q -100 -32 -60 10" fill="none" stroke="#3B2A20" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 60 10 Q 100 -32 140 10" fill="none" stroke="#3B2A20" stroke-width="22" stroke-linecap="round"/>
+    <!-- cheeks -->
+    <ellipse cx="-160" cy="80" rx="52" ry="34" fill="#FF8FA3" opacity="0.55"/>
+    <ellipse cx="160" cy="80" rx="52" ry="34" fill="#FF8FA3" opacity="0.55"/>
+    <!-- nose -->
+    <ellipse cx="0" cy="58" rx="20" ry="13" fill="#EBA57E"/>
+    <!-- smile -->
+    <path d="M -55 110 Q 0 165 55 110" fill="none" stroke="#3B2A20" stroke-width="18" stroke-linecap="round"/>
+  </g>
+</svg>

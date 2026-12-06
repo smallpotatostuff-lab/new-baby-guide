@@ -17,7 +17,24 @@ const marker = "if (!/^https?:$/.test(location.protocol)) return; // file:// can
 must(html.includes(marker), 'setupPWA marker');
 html = html.replace(marker, `if (!/^https?:$/.test(location.protocol)) return;
           if (document.querySelector('link[rel="manifest"][href="manifest.webmanifest"]')) {
-            if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+            if ('serviceWorker' in navigator) {
+              const hadCtrl = !!navigator.serviceWorker.controller;
+              let reloading = false;
+              const reloadNow = () => { if (reloading) return; reloading = true; location.reload(); };
+              // A new version took over: reload straight away if the app is in the background,
+              // otherwise offer a Refresh button and refresh automatically the next time it's reopened.
+              navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadCtrl || reloading) return;
+                if (document.visibilityState === 'hidden') return reloadNow();
+                try { toast('A new version is ready', 'Refresh', reloadNow); } catch (e) {}
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reloadNow(); }, { once: true });
+              });
+              navigator.serviceWorker.register('sw.js').then(reg => {
+                const check = () => { try { reg.update(); } catch (e) {} };
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+                setInterval(check, 30 * 60 * 1000);
+              }).catch(() => {});
+            }
             return;
           }
           // file:// can't be installed`);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#3452E1" id="themeMeta" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="description" content="A free, offline-friendly guide for expecting parents: shopping checklist, newborn care, vaccines, postpartum recovery and red flags. Educational only." />
+  <meta name="description" content="A free, offline-friendly guide for expecting parents: shopping checklist, newborn care, vaccines, postpartum recovery and SOS emergency signs. Educational only." />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1080,6 +1080,209 @@
     .add-item-form .row-wrap > .input { flex: 1 1 0; min-width: 0; }
     .add-item-form .select { flex: 0 0 auto !important; width: auto; max-width: 118px; padding-right: 24px; text-overflow: ellipsis; }
     .add-item-form .btn { flex: 0 0 auto; padding-left: 16px; padding-right: 16px; }
+
+    /* ==================== DESIGN SYSTEM v3: one scale for shape, size and spacing ====================
+       Radius: 8 (inner) / 12 (controls, nested blocks) / 16 (cards) / pill (chips, tags).
+       Type: 0.72 meta, 0.8 secondary, 0.9 body, 1.05 titles. Cards are flat with a hairline border;
+       only the hero is raised. Every control keeps a 44px hit area; smaller visuals are drawn inside it. */
+    :root {
+      --r-xs: 8px; --r-sm: 12px; --r-md: 16px; --r-pill: 999px; --radius: var(--r-md);
+      --fs-xs: 0.72rem; --fs-sm: 0.8rem; --fs-md: 0.9rem; --fs-lg: 1.05rem;
+      --sos: #D92D20; --sos-hover: #B42318;
+      --shadow-pop: 0 1px 2px rgba(20,24,51,0.06), 0 2px 6px rgba(20,24,51,0.08);
+    }
+    html.dark { --sos: #D92D20; --sos-hover: #B42318; --shadow-pop: 0 1px 2px rgba(0,0,0,0.4); }
+
+    /* Rhythm */
+    .content { gap: 16px; padding: 16px; }
+    @media (min-width: 768px) { .content { padding: 24px; gap: 18px; } }
+    @media (min-width: 1100px) { .content { padding: 28px 32px; } }
+    .stack { gap: 10px; }
+    .grid-2, .grid-3 { gap: 10px !important; }
+
+    /* Type */
+    .sec-title { font-size: var(--fs-lg); font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; }
+    .sec-sub { font-size: var(--fs-sm); color: var(--text-2); margin-top: 3px; line-height: 1.45; }
+    .page-head { min-width: 0; }
+    .nav-title { font-size: 0.94rem; font-weight: 700; line-height: 1.3; }
+    .nav-sub { font-size: var(--fs-sm); color: var(--text-2); margin-top: 2px; }
+    .field-lbl { font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); }
+    .src { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.45; }
+    .badge { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: var(--r-pill); line-height: 1.5; }
+
+    /* Surfaces: one flat card */
+    .card, .nav-card, .phase-card, .phase-acc2, details.why, .drill-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: none;
+    }
+    .card { padding: 16px; }
+    .nav-card, .phase-card { padding: 12px 14px; min-height: 68px; }
+    .phase-acc2.current, .phase-card.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .nav-ico-box { width: 40px; height: 40px; border-radius: var(--r-sm); background: var(--accent-soft); }
+    .chev { font-size: 1.1rem; color: var(--text-2); }
+    .callout, .tip-inline, .banner, .pod-line { border-radius: var(--r-sm); }
+    .callout { padding: 12px 14px; font-size: 0.86rem; }
+    .banner { font-size: var(--fs-sm); padding: 10px 12px; }
+
+    /* Disclosure rows: nested sections are rows with dividers, not boxes inside boxes */
+    details.why > summary, .phase-acc2 > summary, .pg-sec > summary { padding: 12px 14px; min-height: 52px; font-size: var(--fs-md); }
+    details.why > div { padding: 0 14px 14px; }
+    .phase-acc2 > summary { min-height: 68px; }
+    .phase-body { padding: 0; gap: 0; }
+    .pg-sec { background: transparent; border: 0; border-radius: 0; border-top: 1px solid var(--border); }
+    .pg-sec:first-child { border-top: 0; }
+    .pg-sec > summary { font-weight: 700; }
+    .pg-sec[open] > summary { color: var(--accent); }
+    .pg-body { padding: 0 14px 14px; }
+    .pg-list { font-size: 0.86rem; gap: 6px; }
+    .phase-body .callout[style*="background:var(--surface)"] { background: var(--surface-2) !important; }
+
+    /* Lists of items: one grouped surface with dividers */
+    .item-list { gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+    .item-list > .card { border: 0; border-radius: 0; }
+    .item-row { border: 0; border-radius: 0; border-top: 1px solid var(--border); padding: 6px 6px 6px 12px; background: transparent; min-height: 60px; }
+    .item-row:first-child { border-top: 0; }
+    .item-row.st-have { background: var(--ok-soft); border-color: var(--border); }
+    .item-row.st-have + .item-row { border-top-color: var(--border); }
+    .item-no { background: transparent; color: var(--text-2); min-width: 18px; padding: 0; font-size: var(--fs-xs); }
+    .item-name { font-size: 0.88rem; font-weight: 600; }
+    .item-meta .tip-btn { font-size: var(--fs-xs); }
+    @media (min-width: 1100px) { .item-row:hover { background: var(--surface-2); } .item-row.st-have:hover { background: var(--ok-soft); } }
+
+    /* Buy / Have / Skip: quiet track, coloured pill only on the chosen state */
+    .tri, .tri.tri-sm { background: var(--surface-2); border: 0; padding: 0; gap: 0; border-radius: var(--r-sm); }
+    .tri-btn, .tri.tri-sm .tri-btn { position: relative; isolation: isolate; background: transparent !important; border-radius: var(--r-sm); min-height: 44px; min-width: 46px; padding: 0 8px; font-size: var(--fs-xs); font-weight: 700; color: var(--text-2); }
+    .tri-btn::before { content: ""; position: absolute; inset: 5px 3px; border-radius: var(--r-xs); z-index: -1; background: transparent; transition: background-color .2s ease; }
+    .tri-btn.on-buy { color: var(--amber-text); } .tri-btn.on-buy::before { background: var(--amber-bg); box-shadow: inset 0 0 0 1px rgba(138,71,0,0.18); }
+    .tri-btn.on-have { color: #fff; } .tri-btn.on-have::before { background: var(--ok); }
+    html.dark .tri-btn.on-have { color: #08241A; }
+    .tri-btn.on-skip { color: var(--text); } .tri-btn.on-skip::before { background: var(--surface); box-shadow: var(--shadow-pop); }
+    @media (max-width: 380px) { .tri-btn, .tri.tri-sm .tri-btn { min-width: 42px; padding: 0 4px; } }
+
+    /* Segmented control: same track as Buy/Have/Skip */
+    .seg { background: var(--surface-2); border: 0; padding: 0; border-radius: var(--r-sm); }
+    .seg-full { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+    .seg-btn { position: relative; isolation: isolate; min-height: 44px; padding: 0 14px; border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); background: transparent !important; box-shadow: none !important; }
+    .seg-btn::before { content: ""; position: absolute; inset: 4px; border-radius: var(--r-xs); z-index: -1; }
+    .seg-btn.active { color: var(--text); }
+    .seg-btn.active::before { background: var(--surface); box-shadow: var(--shadow-pop); }
+
+    /* Chips: 44px hit area, 32px pill */
+    .h-scroll { gap: 6px; margin: -2px 0; }
+    .chip { position: relative; isolation: isolate; min-height: 44px; padding: 0 14px; background: transparent !important; border: 0 !important; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+    .chip::before { content: ""; position: absolute; inset: 6px 0; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--border); z-index: -1; transition: background-color .2s ease, border-color .2s ease; }
+    .chip.active { color: #fff; }
+    .chip.active::before { background: var(--accent); border-color: var(--accent); }
+    html.dark .chip.active { color: #0C0F1E; }
+    @media (min-width: 1100px) { .chip:hover::before { border-color: var(--accent); } }
+
+    /* Buttons: three kinds, one shape */
+    .btn { min-height: 44px; padding: 0 16px; border-radius: var(--r-sm); font-size: 0.86rem; font-weight: 700; }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: none; }
+    .btn-soft { background: var(--surface-2); color: var(--text); border: 0; }
+    .btn-ghost { background: transparent; color: var(--accent); padding: 0 10px; }
+    .btn-ghost:hover { background: var(--accent-soft); }
+    .btn:disabled { opacity: .55; }
+    .mic-btn { min-height: 52px; font-size: 0.98rem; }
+    .icon-btn { width: 44px; height: 44px; border-radius: var(--r-sm); background: var(--surface-2); border: 0; }
+    .back-btn { border-radius: var(--r-sm); padding: 0 14px; background: var(--surface-2); }
+    .link-btn { display: inline; padding: 0; min-height: 0; font: inherit; font-weight: 700; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+    .input, .select { border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--border); }
+    .input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    /* Top bar: date pill on the left, SOS + settings on the right */
+    .top-bar { gap: 10px; }
+    .ctx-pill { border: 0; background: var(--surface-2); padding: 0 14px; font-size: var(--fs-sm); font-weight: 700; border-radius: var(--r-pill); }
+    .rf-btn { height: 44px; padding: 0 18px; border-radius: var(--r-pill); background: var(--sos); color: #fff; font-size: 0.86rem; font-weight: 800; letter-spacing: 0.08em; box-shadow: 0 2px 8px rgba(217,45,32,0.28); }
+    .rf-btn:hover { background: var(--sos-hover); }
+    html.dark .rf-btn { box-shadow: none; }
+    @media (max-width: 379px) { .rf-lbl { display: inline !important; } .rf-btn { width: auto !important; padding: 0 14px !important; } }
+    /* The top bar already carries SOS and Settings on every screen size, so the side rail doesn't repeat them */
+    .side-footer .side-btn { display: none !important; }
+    .side-footer { border-top: 0; }
+
+    /* Hero */
+    .hero { border-radius: 20px; padding: 16px !important; }
+    .hero-pill { font-size: var(--fs-xs); padding: 4px 10px; }
+    .hero-head { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; }
+    .hero-light-btn { min-width: 112px; }
+    .hero-ghost-btn { background: rgba(255,255,255,0.16); color: #fff; }
+    .hero-ghost-btn:hover { background: rgba(255,255,255,0.26); }
+    .spd-seg { display: inline-flex; background: rgba(255,255,255,0.16); border-radius: var(--r-pill); padding: 2px; gap: 0; }
+    .spd-btn { min-height: 30px; padding: 0 9px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: #fff; }
+    .spd-btn.on { background: #fff; color: var(--hero-ink); }
+
+    /* Listen transcript */
+    .pod-line { background: transparent; border-left-width: 3px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.5; }
+    .pod-line:hover { background: var(--surface-2); }
+    .pod-sp { font-size: var(--fs-xs); font-weight: 800; color: var(--accent); margin-bottom: 2px; letter-spacing: 0.02em; text-transform: uppercase; }
+
+    /* Ask AI */
+    .ai-empty { font-size: var(--fs-sm); color: var(--text-2); text-align: center; padding: 10px 8px; }
+    .msg { border-radius: var(--r-md); font-size: 0.88rem; }
+
+    /* Checklists */
+    .chk-row { border-radius: var(--r-sm); padding: 12px 14px; font-size: 0.86rem; }
+
+    /* Sheet */
+    .modal-sheet { border-radius: 20px 20px 0 0; }
+    @media (min-width: 768px) { .modal-sheet { border-radius: 20px; } }
+    .modal-head { padding: 12px 12px 12px 18px; }
+    #modalTitle { font-size: var(--fs-lg); font-weight: 800; }
+    .modal-body { padding: 16px 18px 20px; gap: 12px; }
+
+    /* SOS sheet: tap-to-call rows */
+    a.num-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 8px 8px 14px; border-radius: var(--r-sm); background: var(--red-bg); color: var(--red-text); text-decoration: none; }
+    .num-card .l { font-size: var(--fs-sm); font-weight: 700; line-height: 1.3; }
+    .num-card .n { flex: 0 0 auto; font-size: 1.05rem; font-weight: 800; background: var(--sos); color: #fff; border-radius: var(--r-pill); padding: 8px 14px; white-space: nowrap; }
+    html.dark .num-card .n { color: #fff; }
+    .rf-list { gap: 7px; font-size: 0.86rem; line-height: 1.45; }
+
+    /* Footer note */
+    .disclaimer { font-size: var(--fs-xs); padding: 8px 12px 4px; max-width: 560px; margin: 0 auto; }
+    #shopCounts { flex: 0 0 auto; align-self: flex-start; }
+    #shopCounts .badge { white-space: nowrap; }
+    .tri-btn, .tri.tri-sm .tri-btn { min-width: 42px; padding: 0 6px; }
+    @media (min-width: 768px) { .seg-full { max-width: 480px; } }
+    /* Tab slide-in never causes a sideways scrollbar */
+    .main-col { overflow-x: clip; }
+    @media (max-width: 360px) {
+      .item-no { display: none; }
+      .item-row { padding-left: 10px; }
+      .page-head .sec-sub { display: none; }
+    }
+
+    /* Ask AI: one even rhythm (12px), equal-width button pairs, mode switch on the header row */
+    #mainView > .card.stack { gap: 12px; padding: 16px; }
+    #mainView > .card.stack > .row-between { align-items: flex-start; gap: 12px; }
+    #mainView > .card.stack > .row-between > div:last-child { flex: 1 1 100%; display: flex !important; align-items: center; gap: 8px; }
+    #mainView > .card.stack > .row-between .seg { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+    #mainView > .card.stack .stack { gap: 8px; }
+    #mainView > .card.stack form.stack { gap: 12px; }
+    .voice-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+    .voice-bar .btn { width: 100%; flex: none !important; min-height: 52px; font-size: 0.9rem; }
+    .voice-bar .mic-btn:only-child { grid-column: 1 / -1; }
+    form[data-submit="sendAi"] .row-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    form[data-submit="sendAi"] .row-wrap .btn { width: 100%; flex: none !important; }
+    .voice-status:empty { display: none; }
+    .voice-status { font-size: var(--fs-xs); text-align: center; }
+    .ai-empty { padding: 4px 8px 0; }
+    .chat-box { padding: 0; }
+    #mainView > .card.stack .h-scroll { margin: 0; }
+    textarea.input { min-height: 72px; }
+    @media (max-width: 360px) { .seg-btn { padding: 0 10px; } .voice-bar, form[data-submit="sendAi"] .row-wrap { grid-template-columns: 1fr; } }
+    @media (min-width: 768px) {
+      #mainView > .card.stack { max-width: 720px; width: 100%; margin: 0 auto; }
+      #mainView > .card.stack > .row-between > div:last-child { flex: 0 0 auto; margin-left: auto; }
+      #mainView > .card.stack > .row-between .seg { min-width: 220px; }
+    }
+
+    /* Ask AI: all four actions share one height; Talk to me gets its own teal so it reads apart from Send */
+    .voice-bar .btn, form[data-submit="sendAi"] .row-wrap .btn, .mic-btn { min-height: 48px !important; height: 48px; }
+    .mic-btn:not(.live) { background: #0B7F7A; color: #fff; box-shadow: none; }
+    .mic-btn:not(.live):hover { background: #096B67; }
+    html.dark .mic-btn:not(.live) { background: #2DD4BF; color: #04211F; }
+    html.dark .mic-btn:not(.live):hover { background: #5EEAD4; }
+
   </style>
 </head>
 <body>
@@ -1094,7 +1297,7 @@
           <button class="ctx-pill" id="ctxPill" data-act="openModal" data-arg="context" aria-label="Change due date and region">Set due date ▾</button>
         </div>
         <div class="top-actions">
-          <button class="rf-btn" id="rfBtn" data-act="openModal" data-arg="redflags" aria-label="Emergency red flags"><span aria-hidden="true">🚨</span><span class="rf-lbl">Red flags</span></button>
+          <button class="rf-btn" id="rfBtn" data-act="openModal" data-arg="redflags" aria-label="SOS: emergency signs and numbers"><span class="rf-lbl">SOS</span></button>
           <button class="icon-btn" data-act="openModal" data-arg="settings" title="Settings" aria-label="Settings">⚙️</button>
         </div>
       </header>
@@ -1565,7 +1768,7 @@
           family: [
             'Partner: take on night nappy changes and burping, and keep visits short.',
             'Visitors should be healthy and wash their hands, with no kisses on the baby\'s face. Keep visits light in the first 2 weeks.',
-            'Give grandparents and helpers one shared list covering feeding, sleep and red flags.',
+            'Give grandparents and helpers one shared list covering feeding, sleep and the SOS signs.',
             'Use the Family & Elders scripts in Care for conversations about kajal, honey or oil.'
           ],
           work: [
@@ -2074,8 +2277,8 @@
       function telHref(e) { return 'tel:' + (e.tel || e.num.replace(/[^0-9+]/g, '')); }
       function numCards(list) {
         return list.map(e => `
-          <a class="callout danger num-card" href="${esc(telHref(e))}" style="text-align:center">
-            <div class="l">${esc(e.label)}</div><div class="n">${esc(e.num)}</div>
+          <a class="num-card" href="${esc(telHref(e))}">
+            <span class="l">${esc(e.label)}</span><span class="n"><span aria-hidden="true">📞</span> ${esc(e.num)}</span>
           </a>`).join('');
       }
 
@@ -2383,7 +2586,7 @@
               ${n.id === 'shop' && c.buy > 0 ? `<span class="side-badge" id="sideBadge">${c.buy} to buy</span>` : ''}
             </button>`).join('')}
           <div class="side-footer">
-            <button class="side-btn" data-act="openModal" data-arg="redflags" title="Red flags" style="color:var(--red-text)"><span class="nav-ico" aria-hidden="true">🚨</span><span class="side-lbl">Red Flags</span></button>
+            <button class="side-btn side-sos" data-act="openModal" data-arg="redflags" title="SOS"><span class="nav-ico" aria-hidden="true">🆘</span><span class="side-lbl">SOS</span></button>
             <button class="side-btn" data-act="openModal" data-arg="settings" title="Settings"><span class="nav-ico" aria-hidden="true">⚙️</span><span class="side-lbl">Settings</span></button>
             <div class="kbd-hint">Shortcuts: 1–5 tabs · / search · Esc close</div>
           </div>`;
@@ -2429,7 +2632,7 @@
       function drillBar(label, act, badge) {
         return `<div class="drill-bar"><button class="back-btn" data-act="${act}">← Back</button><span class="badge" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${badge}</span></div>`;
       }
-      const DISCLAIMER = `<div class="disclaimer">Educational guide only. It's not a substitute for your pediatrician, midwife or OB-GYN. Schedules change, so confirm with your clinician. <button class="tip-btn" style="min-height:32px" data-act="openModal" data-arg="sources">Sources</button></div>`;
+      const DISCLAIMER = `<div class="disclaimer">Educational guide only. It's not a substitute for your pediatrician, midwife or OB-GYN. Schedules change, so confirm with your clinician. <button class="link-btn" data-act="openModal" data-arg="sources">Sources</button></div>`;
 
       // ==================== 10. VIEWS ====================
       let lastViewKey = null, lastTabKey = null, lastChatLen = 0, viewAnimTimer = null;
@@ -2485,14 +2688,14 @@
           <div class="hero">
             <div class="row-between" style="flex-wrap:wrap">
               <span class="hero-pill">${s.icon} ${esc(s.label)} birth • ${esc(reg.name)}</span>
-              <button class="hero-pill" style="min-height:32px" data-act="openModal" data-arg="sources">ⓘ Sources</button>
+              
             </div>
             <div class="hero-main">
               <div class="hero-text">
                 <div class="hero-head">${esc(tl.headline)}</div>
               </div>
             <div class="hero-stats">
-              <button class="h-stat warn" data-act="openShopFilter" data-arg="buy"><div class="h-num" id="statBuy">${c.buy}</div><div class="h-lbl">To Buy</div></button>
+              <button class="h-stat warn" data-act="openShopFilter" data-arg="buy"><div class="h-num" id="statBuy">${c.buy}</div><div class="h-lbl">To buy</div></button>
               <button class="h-stat" data-act="openShopFilter" data-arg="have"><div class="h-num" id="statHave">${c.have}</div><div class="h-lbl">Have</div></button>
               <div class="h-stat"><div class="h-num">${c.pct}%</div><div class="h-lbl">Tasks</div></div>
             </div>
@@ -2516,7 +2719,7 @@
             </div>
           </details>
 
-          <div>
+          <div class="page-head">
             <div class="sec-title">Your first year in 4 phases</div>
             <div class="sec-sub">${tl.born ? 'The phase that matches your baby\'s age is open. Tap any phase to expand it.' : 'Phase 1 is open until your baby arrives. After the birth, the guide opens the phase that matches your baby\'s age.'}</div>
           </div>
@@ -2589,19 +2792,19 @@
       function viewShop() {
         const cats = SHOP_CATS.filter(c => getShopItems().some(i => i.cat === c));
         return `
-          <div class="row-between"><div class="sec-title">Shopping &amp; Supplies</div><div id="shopCounts" style="display:flex;gap:6px"></div></div>
+          <div class="page-head row-between"><div><div class="sec-title">Shopping &amp; supplies</div><div class="sec-sub">Mark each item as to buy, have or skip.</div></div><div id="shopCounts" style="display:flex;gap:6px"></div></div>
           <label class="sr-only" for="shopSearch">Search items</label>
           <input id="shopSearch" class="input" type="search" enterkeyhint="search" autocomplete="off" maxlength="100" placeholder="🔍 Search (e.g. detergent, thermometer)" value="${esc(state.shopSearch)}" data-input="shopSearch" />
-          <div class="h-scroll" role="group" aria-label="Filter by status">
-            ${[['all', 'All'], ['buy', 'To Buy'], ['have', 'Have'], ['skip', 'Skip']].map(([k, l]) => `<button class="chip ${state.shopStatusFilter === k ? 'active' : ''}" data-act="shopFilter" data-arg="status|${k}" aria-pressed="${state.shopStatusFilter === k}">${l}</button>`).join('')}
+          <div class="seg seg-full" role="group" aria-label="Filter by status">
+            ${[['all', 'All'], ['buy', 'To buy'], ['have', 'Have'], ['skip', 'Skipped']].map(([k, l]) => `<button class="seg-btn ${state.shopStatusFilter === k ? 'active' : ''}" data-act="shopFilter" data-arg="status|${k}" aria-pressed="${state.shopStatusFilter === k}">${l}</button>`).join('')}
           </div>
           <div class="h-scroll" role="group" aria-label="Filter by category">
-            <button class="chip ${state.shopCatFilter === 'all' ? 'active' : ''}" data-act="shopFilter" data-arg="cat|all">All categories</button>
+            <button class="chip ${state.shopCatFilter === 'all' ? 'active' : ''}" data-act="shopFilter" data-arg="cat|all">All</button>
             ${cats.map(c => `<button class="chip ${state.shopCatFilter === c ? 'active' : ''}" data-act="shopFilter" data-arg="cat|${esc(c)}">${esc(c)}</button>`).join('')}
           </div>
           <div class="item-list" id="shopList" aria-live="polite"></div>
           <form class="card stack add-item-form" data-submit="addShop" style="gap:8px">
-            <div class="sec-title" style="font-size:0.86rem">Add your own item</div>
+            <div class="field-lbl">Add your own item</div>
             <div class="row-wrap">
               <input id="newShopName" class="input" maxlength="500" placeholder="e.g. Baby carrier" required aria-label="Item name" />
               <select id="newShopCat" class="select" style="flex:0 1 150px" aria-label="Category">${SHOP_CATS.map(c => `<option ${c === 'Custom' ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
@@ -2617,7 +2820,7 @@
         list.innerHTML = f.length ? f.map(itemRowHtml).join('') : '<div class="card sec-sub" style="text-align:center">No items match. Try another filter or search.</div>';
         const c = getCounts();
         const counts = $('shopCounts');
-        if (counts) counts.innerHTML = `<span class="badge warn">${c.buy} To Buy</span><span class="badge ok">${c.have} Have</span>`;
+        if (counts) counts.innerHTML = `<span class="badge warn">${c.buy} to buy</span><span class="badge ok">${c.have} have</span>`;
         setupMarquees(list);
       }
 
@@ -2666,7 +2869,7 @@
         if (state.careTopic) return viewCareDetail(state.careTopic);
         const reg = getReg();
         return `
-          <div><div class="sec-title">Care &amp; Family Guides</div><div class="sec-sub">Pick a topic. Content is matched to ${esc(reg.name)} (${esc(reg.authority)}).</div></div>
+          <div class="page-head"><div class="sec-title">Care &amp; family guides</div><div class="sec-sub">Pick a topic. Content is matched to ${esc(reg.name)} (${esc(reg.authority)}).</div></div>
           <div class="grid-3">
             ${CARE_TOPICS.map(t => `<button class="nav-card" data-act="openCare" data-arg="${t.id}">
               <div class="nav-left"><div class="nav-ico-box" aria-hidden="true">${t.ico}</div>
@@ -2817,15 +3020,15 @@
           <div class="hero">
             <div class="row-between" style="flex-wrap:wrap;gap:6px">
               <span class="hero-pill">🎧 Audio guide • ${engineLabel}</span>
-              <div style="display:flex;gap:4px;flex-wrap:wrap" role="group" aria-label="Playback speed">
-                ${SPEEDS.map(sp => `<button class="hero-pill" style="min-height:36px;${speed === sp ? 'background:#fff;color:var(--hero-ink)' : ''}" data-act="setPodSpeed" data-arg="${sp}" aria-pressed="${speed === sp}">${sp}x</button>`).join('')}
+              <div class="spd-seg" role="group" aria-label="Playback speed">
+                ${SPEEDS.map(sp => `<button class="spd-btn ${speed === sp ? 'on' : ''}" data-act="setPodSpeed" data-arg="${sp}" aria-pressed="${speed === sp}">${sp}×</button>`).join('')}
               </div>
             </div>
-            <div style="font-size:1.08rem;font-weight:800;margin-top:8px">${esc(ch.title)}</div>
+            <div class="hero-head" style="margin-top:12px">${esc(ch.title)}</div>
             <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
-              <button class="btn" style="background:#fff;color:var(--hero-ink)" data-act="togglePod" id="podMainBtn">${playLabel}</button>
-              <button class="hero-pill" style="min-height:44px;padding:0 12px" data-act="stepPod" data-arg="-1" aria-label="Previous line">⏮ Prev</button>
-              <button class="hero-pill" style="min-height:44px;padding:0 12px" data-act="stepPod" data-arg="1" aria-label="Next line">Next ⏭</button>
+              <button class="btn hero-light-btn" data-act="togglePod" id="podMainBtn">${playLabel}</button>
+              <button class="btn hero-ghost-btn" data-act="stepPod" data-arg="-1" aria-label="Previous line">⏮ Prev</button>
+              <button class="btn hero-ghost-btn" data-act="stepPod" data-arg="1" aria-label="Next line">Next ⏭</button>
             </div>
           </div>
           ${podNotice ? `<div class="banner" role="status">ℹ️ <span>${esc(podNotice)}</span></div>` : ''}
@@ -2846,7 +3049,7 @@
           <div class="card stack">
             <div class="sec-sub">Tap any line to play from there. Keep browsing: the mini-player follows you.</div>
             ${ch.lines.map((l, i) => `<button id="podLine_${i}" class="pod-line ${i === lineIdx ? 'active' : ''}" style="text-align:left;width:100%" data-act="jumpPod" data-arg="${i}" ${i === lineIdx ? 'aria-current="true"' : ''}>
-                <div style="font-size:0.72rem;font-weight:800;color:var(--accent);margin-bottom:2px">${esc(l.sp)}</div><div>${esc(l.txt)}</div></button>`).join('')}
+                <div class="pod-sp">${esc(l.sp)}</div><div>${esc(l.txt)}</div></button>`).join('')}
           </div>
           ${DISCLAIMER}`;
       }
@@ -2991,18 +3194,18 @@
         return `
           <div class="card stack">
             <div class="row-between" style="flex-wrap:wrap">
-              <div><div class="sec-title">Ask Gemini</div><div class="sec-sub">Answers are tailored to ${esc(getTimeline().monthShort)} • ${esc(getReg().name)} (${esc(getReg().authority)})</div></div>
+              <div class="page-head"><div class="sec-title">Ask Gemini</div><div class="sec-sub">Answers are tailored to ${esc(getTimeline().monthShort)} • ${esc(getReg().name)} (${esc(getReg().authority)})</div></div>
               <div style="display:flex;gap:6px;align-items:center">
                 <div class="seg" role="group" aria-label="Answer mode">
                   <button class="seg-btn ${mode === 'fast' ? 'active' : ''}" data-act="setAiMode" data-arg="fast" aria-pressed="${mode === 'fast'}">⚡ Fast</button>
                   <button class="seg-btn ${mode === 'deep' ? 'active' : ''}" data-act="setAiMode" data-arg="deep" aria-pressed="${mode === 'deep'}">🧠 Deep</button>
                 </div>
-                <button class="btn btn-soft" data-act="clearAi">Clear</button>
+                ${state.aiChat.length ? '<button class="btn btn-ghost" data-act="clearAi">Clear</button>' : ''}
               </div>
             </div>
-            ${offline ? `<div class="banner" role="status">📴 <span>You're offline. Ask AI needs internet, but Red flags, Care guides, Shop and your checklists all still work.</span></div>` : ''}
+            ${offline ? `<div class="banner" role="status">📴 <span>You're offline. Ask AI needs internet, but SOS, Care guides, Shop and your checklists all still work.</span></div>` : ''}
             <div class="chat-box" id="chatBox" aria-live="polite">
-              ${state.aiChat.length === 0 ? `<div class="callout" style="text-align:center;color:var(--text-2)">Ask any newborn or postpartum question, or tap <strong>Ask in Gemini app ↗</strong> to continue there with your context.</div>` :
+              ${state.aiChat.length === 0 ? `<div class="ai-empty">Ask any newborn or postpartum question. Tap a suggestion below to start.</div>` :
                 state.aiChat.map((m, i) => m.role === 'user' ? `<div class="msg user">${esc(m.text)}</div>` : `
                   <div class="msg ai stack" style="gap:6px;${m.err ? 'border:1px solid var(--red-text)' : ''}">
                     <div>${formatMd(m.text)}</div>
@@ -3016,7 +3219,7 @@
             <div class="stack" style="gap:6px">
               <div class="voice-bar">
                 <button type="button" id="micBtn" class="btn ${Voice.state === 'listening' ? 'btn-primary live' : 'btn-primary'} mic-btn" data-act="voiceTap" aria-pressed="${Voice.state !== 'idle'}" ${aiBusy && Voice.state === 'idle' ? 'disabled' : ''}>${Voice.state === 'listening' ? '⏹ Stop listening' : Voice.state === 'speaking' ? '⏹ Stop talking' : Voice.state === 'thinking' ? '⏹ Stop voice chat' : '🎙️ Talk to me'}</button>
-                ${Voice.canSpeak() ? `<button type="button" class="btn btn-soft" data-act="toggleReadAloud" aria-pressed="${Voice.readAloud}" style="flex:0 1 auto">${Voice.readAloud ? '🔊 Voice replies on' : '🔇 Voice replies off'}</button>` : ''}
+                ${Voice.canSpeak() ? `<button type="button" class="btn btn-soft" data-act="toggleReadAloud" aria-pressed="${Voice.readAloud}" style="flex:1 1 140px">${Voice.readAloud ? '🔊 Voice on' : '🔇 Voice off'}</button>` : ''}
               </div>
               <div class="voice-status" id="voiceStatus" role="status">${Voice.statusText()}</div>
             </div>
@@ -3025,10 +3228,10 @@
               <textarea id="aiInp" class="input" rows="2" maxlength="2000" placeholder="Ask about feeding, sleep, recovery, family…" style="min-height:64px"></textarea>
               <div class="row-wrap">
                 <button type="submit" class="btn btn-primary" style="flex:1 1 140px" ${aiBusy ? 'disabled' : ''}>${aiBusy ? 'Thinking…' : 'Send'}</button>
-                <button type="button" class="btn btn-soft" style="flex:1 1 140px" data-act="handoffGemini">Ask in Gemini app ↗</button>
+                <button type="button" class="btn btn-soft" style="flex:1 1 140px" data-act="handoffGemini">Gemini app ↗</button>
               </div>
             </form>
-            <div class="src">AI answers can be wrong and aren't medical advice. For anything on the 🚨 red flag list, call your emergency number instead.</div>
+            <div class="src">AI answers can be wrong and aren't medical advice. For anything on the SOS list, call your emergency number instead.</div>
           </div>`;
       }
 
@@ -3125,7 +3328,7 @@
         const reg = getReg();
         const urgent = ` If this is urgent, call **${reg.emergency[0].num}**.`;
         switch (e && e.kind) {
-          case 'offline': return 'You\'re offline. Ask AI needs internet. Red flags, Care guides and your checklists still work offline.' + urgent;
+          case 'offline': return 'You\'re offline. Ask AI needs internet. SOS, Care guides and your checklists still work offline.' + urgent;
           case 'nokey': return 'No Gemini key is saved in this app yet. Open ⚙️ **Settings**, paste your free key from Google AI Studio and tap **Save AI settings**. (A key saved in the browser doesn\'t carry over to the installed app.)';
           case 'auth': return 'Google rejected the saved API key' + (e.detail ? ` ("${e.detail.slice(0, 140)}")` : '') + '. Check it in ⚙️ **Settings**, or create a new free key in Google AI Studio.';
           case 'rate': return 'Gemini is busy (rate limit reached). Wait a minute and try again, or switch to ⚡ Fast.';
@@ -3209,7 +3412,7 @@
         },
         redflags() {
           const reg = getReg();
-          return ['🚨 Emergency red flags', `
+          return ['🆘 SOS: get help now', `
             <div class="callout danger" style="font-weight:700">If you see any of these, call now or go to the nearest emergency department. Trust your instincts: if you're worried, call.</div>
             <div class="grid-2">${numCards(reg.emergency)}</div>
             <div class="sec-title">Newborn / baby</div>

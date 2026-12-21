@@ -46,6 +46,9 @@ const shim = `  <script>
         var C = window.Capacitor;
         if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
         document.documentElement.setAttribute('data-native', '1');
+        // The app's WebView has no tabs: opening a blob: URL would replace the app, so callers fall back to save/share.
+        var nativeOpen = window.open;
+        window.open = function (u) { if (/^blob:/i.test(String(u || ''))) return null; return nativeOpen.apply(window, arguments); };
         var P = C.Plugins || {};
         var cancel = function (e) { var m = String(e && e.message || e); if (/cancel/i.test(m)) { var a = new Error(m); a.name = 'AbortError'; throw a; } throw e; };
         if (P.Share) {
@@ -53,8 +56,17 @@ const shim = `  <script>
         }
         if (P.Filesystem && P.Share) {
           window.__nativeSaveBlob = function (blob, name) {
-            return blob.text().then(function (txt) {
-              return P.Filesystem.writeFile({ path: name, data: txt, directory: 'CACHE', encoding: 'utf8' });
+            var isText = /^text[/]|json|csv|html|xml/i.test(blob.type || '');
+            var dataP = isText ? blob.text() : new Promise(function (res, rej) {
+              var fr = new FileReader();
+              fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
+              fr.onerror = function () { rej(fr.error); };
+              fr.readAsDataURL(blob);
+            });
+            return dataP.then(function (data) {
+              var o = { path: name, data: data, directory: 'CACHE' };
+              if (isText) o.encoding = 'utf8'; // binary (PDF, photos) goes as base64
+              return P.Filesystem.writeFile(o);
             }).then(function () { return P.Filesystem.getUri({ path: name, directory: 'CACHE' }); })
               .then(function (r) { return P.Share.share({ title: name, files: [r.uri], dialogTitle: 'Save or send ' + name }); })
               .catch(function (e) { if (!/cancel/i.test(String(e && e.message || e))) throw e; });

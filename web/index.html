@@ -19,6 +19,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
   <title>Welcoming a New Baby</title>
+  <meta name="claude:search" content="A baby-prep and newborn care guide for expecting parents, set out as a mobile app with Home, Shop, Care, Listen and Ask AI tabs. Parents tick off a shopping checklist, read care topics and red-flag signs, listen to an audio guide, chat with an AI helper and keep a reports archive of medical tests, bills and receipts with follow-up reminders. Clean light and dark app look with a bottom tab bar.">
   <script>
     /* Pre-paint: apply theme + platform font before first render (no flash, no layout shift). Never throws. */
     (function () {
@@ -38,6 +39,9 @@
         var C = window.Capacitor;
         if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
         document.documentElement.setAttribute('data-native', '1');
+        // The app's WebView has no tabs: opening a blob: URL would replace the app, so callers fall back to save/share.
+        var nativeOpen = window.open;
+        window.open = function (u) { if (/^blob:/i.test(String(u || ''))) return null; return nativeOpen.apply(window, arguments); };
         var P = C.Plugins || {};
         var cancel = function (e) { var m = String(e && e.message || e); if (/cancel/i.test(m)) { var a = new Error(m); a.name = 'AbortError'; throw a; } throw e; };
         if (P.Share) {
@@ -45,8 +49,17 @@
         }
         if (P.Filesystem && P.Share) {
           window.__nativeSaveBlob = function (blob, name) {
-            return blob.text().then(function (txt) {
-              return P.Filesystem.writeFile({ path: name, data: txt, directory: 'CACHE', encoding: 'utf8' });
+            var isText = /^text[/]|json|csv|html|xml/i.test(blob.type || '');
+            var dataP = isText ? blob.text() : new Promise(function (res, rej) {
+              var fr = new FileReader();
+              fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
+              fr.onerror = function () { rej(fr.error); };
+              fr.readAsDataURL(blob);
+            });
+            return dataP.then(function (data) {
+              var o = { path: name, data: data, directory: 'CACHE' };
+              if (isText) o.encoding = 'utf8'; // binary (PDF, photos) goes as base64
+              return P.Filesystem.writeFile(o);
             }).then(function () { return P.Filesystem.getUri({ path: name, directory: 'CACHE' }); })
               .then(function (r) { return P.Share.share({ title: name, files: [r.uri], dialogTitle: 'Save or send ' + name }); })
               .catch(function (e) { if (!/cancel/i.test(String(e && e.message || e))) throw e; });
@@ -1283,6 +1296,48 @@
     html.dark .mic-btn:not(.live) { background: #2DD4BF; color: #04211F; }
     html.dark .mic-btn:not(.live):hover { background: #5EEAD4; }
 
+    /* Reports archive (Ask AI > Reports) */
+    .ai-switch { display: grid; grid-template-columns: 1fr 1fr; }
+    .ai-switch .badge { margin-left: 4px; font-size: 0.66rem; }
+    @media (min-width: 768px) { .ai-switch, .rep-wrap { max-width: 720px; width: 100%; margin-left: auto; margin-right: auto; } }
+    .rep-wrap { gap: 14px; }
+    .rep-wrap > .card { padding: 16px; gap: 12px; }
+    .rep-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rep-actions .btn { width: 100%; min-height: 48px; }
+    .rep-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .rep-stat { background: var(--surface-2); border-radius: var(--r-sm); padding: 10px 6px; text-align: center; min-width: 0; }
+    .rep-stat b { display: block; font-size: 1.05rem; overflow-wrap: anywhere; line-height: 1.25; }
+    .rep-stat span { font-size: var(--fs-xs); color: var(--text-2); }
+    .rep-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .rep-filter .seg-btn { padding: 0 4px; }
+    .rep-row { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); min-height: 56px; }
+    .rep-row:hover { background: var(--surface-2); }
+    .rep-ico { font-size: 1.3rem; line-height: 1.2; flex: 0 0 auto; }
+    .rep-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+    .rep-title { font-weight: 700; font-size: 0.9rem; overflow-wrap: anywhere; }
+    .rep-meta { font-size: var(--fs-xs); color: var(--text-2); margin-top: 2px; overflow-wrap: anywhere; }
+    .rep-side { flex: 0 0 auto; max-width: 42%; text-align: right; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 0.82rem; font-weight: 700; overflow-wrap: anywhere; }
+    .rep-todo .chk-txt { min-width: 0; overflow-wrap: anywhere; }
+    .rep-todo .due { display: block; font-size: var(--fs-xs); color: var(--text-2); font-weight: 500; margin-top: 2px; }
+    .rep-todo .due.late { color: var(--red-text); font-weight: 700; }
+    .rep-todo .due.soon { color: var(--amber-text); font-weight: 700; }
+    .rep-tips { display: flex; flex-direction: column; gap: 8px; font-size: 0.84rem; }
+    .rep-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+    .rep-files.one { grid-template-columns: 1fr; }
+    .rep-files:empty { display: none; }
+    .rep-img { display: block; padding: 0; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--border); }
+    .rep-img img { width: 100%; max-height: 420px; object-fit: contain; display: block; background: #fff; }
+    .rep-tests-wrap { overflow-x: auto; }
+    .rep-tests { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .rep-tests th, .rep-tests td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+    .rep-tests th { font-size: var(--fs-xs); color: var(--text-2); font-weight: 700; }
+    .rep-form .fld { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); font-weight: 700; min-width: 0; }
+    .rep-form .fld small { font-weight: 500; color: var(--text-2); display: block; }
+    .rep-form .input, .rep-form .select { width: 100%; min-width: 0; }
+    .rep-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .rep-del { color: var(--red-text); }
+    @media (max-width: 360px) { .rep-actions { grid-template-columns: 1fr; } }
+
   </style>
 </head>
 <body>
@@ -1995,6 +2050,9 @@
           postpartumMode: 'vaginal',
           customQuestions: [],
           aiChat: [],
+          reports: [],
+          reportsReview: null,
+          aiView: 'chat',
           aiSettings: { mode: 'fast', customModelId: '', apiKey: '' },
           podcast: { ch: 0, line: 0, speed: 1, voiceGuide: '', voiceParent: '', useClaude: true, claudeGuide: 'airy', claudeParent: 'rounded' }
         };
@@ -2006,6 +2064,64 @@
       const oneOf = (v, list, dflt) => (list.indexOf(v) >= 0 ? v : dflt);
       const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
       const intIn = (v, lo, hi, dflt) => (Number.isInteger(v) && v >= lo && v <= hi ? v : dflt);
+
+      // ---- Reports archive: types + validation (defined before loadState runs) ----
+      const REP_KINDS = {
+        report: { ico: '🧪', lbl: 'Lab / test report', grp: 'med' },
+        scan: { ico: '🩻', lbl: 'Scan / ultrasound', grp: 'med' },
+        prescription: { ico: '💊', lbl: 'Prescription', grp: 'med' },
+        vaccine: { ico: '💉', lbl: 'Vaccination record', grp: 'med' },
+        discharge: { ico: '🏥', lbl: 'Discharge summary', grp: 'med' },
+        bill: { ico: '🧾', lbl: 'Hospital / clinic bill', grp: 'money' },
+        receipt: { ico: '🛍️', lbl: 'Receipt / pharmacy', grp: 'money' },
+        insurance: { ico: '🛡️', lbl: 'Insurance / claim', grp: 'money' },
+        other: { ico: '📁', lbl: 'Other document', grp: 'med' }
+      };
+      const REP_WHO = { mother: '🤱 Mother', baby: '👶 Baby', family: '👪 Family / other' };
+      const REP_INS = { na: 'No claim', claim: 'To claim', claimed: 'Claimed', rejected: 'Not covered' };
+      const REP_CUR = { india: 'INR', us: 'USD', uk: 'GBP', au: 'AUD', global: '' };
+      const CUR_RE = /^[A-Z]{3}$/;
+      function cleanTests(a) {
+        return (Array.isArray(a) ? a : []).slice(0, 80).map(t => isObj(t) ? {
+          name: str(t.name, 80).trim(),
+          value: str(t.value == null ? '' : String(t.value), 40).trim(),
+          unit: str(t.unit, 30).trim(),
+          range: str(t.range, 60).trim(),
+          flag: oneOf(t.flag, ['high', 'low', 'abnormal', ''], '')
+        } : null).filter(t => t && t.name && t.value);
+      }
+      function cleanTodos(a) {
+        return (Array.isArray(a) ? a : []).slice(0, 20).map((t, i) => isObj(t) ? {
+          id: typeof t.id === 'string' && /^rt_[A-Za-z0-9]{1,30}$/.test(t.id) ? t.id : 'rt_' + i + Math.random().toString(36).slice(2, 10),
+          text: str(t.text, 300).trim(),
+          due: parseYMD(t.due) ? t.due : '',
+          done: t.done === true
+        } : null).filter(t => t && t.text);
+      }
+      function sanitizeReport(r) {
+        if (!isObj(r)) return null;
+        const id = typeof r.id === 'string' && /^rp_[A-Za-z0-9]{1,30}$/.test(r.id) ? r.id : null;
+        const title = str(r.title, 140).trim();
+        if (!id || !title) return null;
+        const amt = typeof r.amount === 'number' && isFinite(r.amount) && r.amount >= 0 && r.amount < 1e10 ? Math.round(r.amount * 100) / 100 : null;
+        return {
+          id, title,
+          kind: oneOf(r.kind, Object.keys(REP_KINDS), 'other'),
+          date: parseYMD(r.date) ? r.date : '',
+          who: oneOf(r.who, Object.keys(REP_WHO), 'mother'),
+          provider: str(r.provider, 120).trim(),
+          amount: amt,
+          currency: CUR_RE.test(r.currency) ? r.currency : '',
+          ins: oneOf(r.ins, Object.keys(REP_INS), 'na'),
+          notes: str(r.notes, 2000),
+          summary: str(r.summary, 3000),
+          tests: cleanTests(r.tests),
+          todos: cleanTodos(r.todos),
+          files: intIn(r.files, 0, 8, 0),
+          model: str(r.model, 60),
+          created: typeof r.created === 'number' && isFinite(r.created) ? r.created : 0
+        };
+      }
 
       // Every field is type-checked so corrupted or hand-edited storage can never crash a render.
       function sanitize(p) {
@@ -2059,6 +2175,14 @@
             if (text) o.aiChat.push({ role: m.role, text, model: str(m.model, 60), err: m.err === true });
           });
         }
+        if (Array.isArray(p.reports)) {
+          const seenR = {};
+          p.reports.slice(-300).forEach(r => { const c = sanitizeReport(r); if (c && !seenR[c.id]) { seenR[c.id] = 1; o.reports.push(c); } });
+        }
+        if (isObj(p.reportsReview) && typeof p.reportsReview.text === 'string' && p.reportsReview.text) {
+          o.reportsReview = { text: str(p.reportsReview.text, 8000), model: str(p.reportsReview.model, 60), at: str(p.reportsReview.at, 10) };
+        }
+        o.aiView = oneOf(p.aiView, ['chat', 'reports'], 'chat');
         if (isObj(p.aiSettings)) {
           o.aiSettings.mode = oneOf(p.aiSettings.mode, ['fast', 'deep'], 'fast');
           const mid = str(p.aiSettings.customModelId, 80).trim();
@@ -3188,7 +3312,374 @@
         return `Context: ${status}; region ${reg.name} (following ${reg.authority} and WHO guidance); ${s.label} birth season; I'm in the "${tab}${sub}" section of my baby-prep guide.`;
       }
 
+      // ==================== REPORTS ARCHIVE (Ask AI > Reports) ====================
+      // The log lives in state (and in backups); photos/PDFs live in IndexedDB on this device only.
+      const RepFiles = (function () {
+        const mem = Object.create(null);
+        let dbp = null;
+        function db() {
+          if (dbp) return dbp;
+          const p = new Promise((res, rej) => {
+            try {
+              const rq = indexedDB.open('welcomingBaby_reports', 1);
+              rq.onupgradeneeded = () => { try { rq.result.createObjectStore('files'); } catch (e) {} };
+              rq.onsuccess = () => res(rq.result);
+              rq.onerror = () => rej(rq.error || new Error('idb'));
+              rq.onblocked = () => rej(new Error('blocked'));
+            } catch (e) { rej(e); }
+          });
+          dbp = p;
+          p.catch(() => { if (dbp === p) dbp = null; });
+          return p;
+        }
+        function tx(mode, fn) {
+          return db().then(d => new Promise((res, rej) => {
+            const t = d.transaction('files', mode);
+            let out;
+            const r = fn(t.objectStore('files'));
+            if (r) r.onsuccess = () => { out = r.result; };
+            t.oncomplete = () => res(out);
+            t.onerror = () => rej(t.error);
+            t.onabort = () => rej(t.error);
+          }));
+        }
+        return {
+          put: (id, files) => tx('readwrite', s => s.put(files, id)).then(() => true, () => { mem[id] = files; return false; }),
+          get: id => tx('readonly', s => s.get(id)).then(v => (Array.isArray(v) ? v : (mem[id] || [])), () => mem[id] || []),
+          del: id => { delete mem[id]; return tx('readwrite', s => s.delete(id)).catch(() => {}); },
+          clear: () => { for (const k in mem) delete mem[k]; return tx('readwrite', s => s.clear()).catch(() => {}); }
+        };
+      })();
+
+      const VISION_CHAIN = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+      const REP_MAX_FILES = 6, REP_MAX_BYTES = 14 * 1024 * 1024;
+      let repDraft = null, repBusy = '', repFilter = 'all', repQuery = '', repShowAll = false, repReviewErr = '', repUrls = [], repLastDel = null;
+      const aiReady = () => !!String(state.aiSettings.apiKey || '').trim() || inGeminiCanvas();
+
+      function fmtDay(s) {
+        const p = parseYMD(s);
+        if (!p) return '';
+        try { return new Date(p.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch (e) { return s; }
+      }
+      function fmtMoney(n, cur) {
+        if (n == null) return '';
+        try { if (CUR_RE.test(cur)) return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumFractionDigits: n % 1 ? 2 : 0 }).format(n); } catch (e) {}
+        return (cur ? cur + ' ' : '') + n.toLocaleString();
+      }
+      function dueInfo(due) {
+        const p = parseYMD(due);
+        if (!p) return { cls: '', txt: '', days: 1e9 };
+        const days = Math.round((p.t - todayParts().t) / DAY);
+        const txt = days < 0 ? `${-days} day${days === -1 ? '' : 's'} overdue` : days === 0 ? 'due today' : days === 1 ? 'due tomorrow' : days <= 30 ? `due in ${days} days` : 'due ' + fmtDay(due);
+        return { cls: days < 0 ? 'late' : days <= 7 ? 'soon' : '', txt, days };
+      }
+      function sortedReports() {
+        return state.reports.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created - a.created));
+      }
+      function openTodos() {
+        const out = [];
+        state.reports.forEach(r => r.todos.forEach(t => { if (!t.done) out.push({ r, t, d: dueInfo(t.due) }); }));
+        return out.sort((a, b) => a.d.days - b.d.days);
+      }
+      function repMatches(r, q) {
+        if (repFilter === 'med' && REP_KINDS[r.kind].grp !== 'med') return false;
+        if (repFilter === 'money' && REP_KINDS[r.kind].grp !== 'money' && r.amount == null) return false;
+        if (repFilter === 'todo' && !r.todos.some(t => !t.done)) return false;
+        if (!q) return true;
+        const hay = [r.title, r.provider, r.notes, r.summary, REP_KINDS[r.kind].lbl, REP_WHO[r.who], r.date, fmtDay(r.date)].concat(r.tests.map(t => t.name)).join(' ').toLowerCase();
+        return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.indexOf(w) >= 0);
+      }
+      function repSpend() {
+        const main = REP_CUR[state.region] || (state.reports.find(r => r.currency) || {}).currency || '';
+        const month = ymd(todayParts().t).slice(0, 7);
+        let total = 0, monthT = 0, toClaim = 0, toClaimN = 0;
+        state.reports.forEach(r => {
+          if (r.amount == null || (r.currency && main && r.currency !== main)) return;
+          total += r.amount;
+          if ((r.date || '').slice(0, 7) === month) monthT += r.amount;
+          if (r.ins === 'claim') { toClaim += r.amount; toClaimN++; }
+        });
+        return { main, total, monthT, toClaim, toClaimN };
+      }
+      // Simple offline suggestions, so the archive is useful even without AI.
+      function repTips() {
+        const tips = [], sp = repSpend(), reps = state.reports;
+        if (sp.toClaimN) tips.push(`💳 ${sp.toClaimN} bill${sp.toClaimN > 1 ? 's' : ''} (${fmtMoney(sp.toClaim, sp.main)}) still to claim from insurance. Many insurers want claims within 15 to 30 days of discharge, so check your policy.`);
+        const unsure = reps.filter(r => REP_KINDS[r.kind].grp === 'money' && r.kind !== 'insurance' && r.amount != null && r.amount > 0 && r.ins === 'na' && (r.kind === 'bill' || r.amount >= 1000)).length;
+        if (unsure) tips.push(`🧾 ${unsure} bill${unsure > 1 ? 's are' : ' is'} marked "No claim". If you have health insurance or an employer cover, check whether ${unsure > 1 ? 'they are' : 'it is'} claimable and keep the originals.`);
+        const flagged = reps.filter(r => r.tests.some(t => t.flag)).length;
+        if (flagged) tips.push(`⚠️ ${flagged} report${flagged > 1 ? 's have' : ' has'} values outside the printed range. Add them to your Doctor Questions so they get discussed at the next visit.`);
+        const recentRx = reps.filter(r => r.kind === 'prescription' && r.date && dueInfo(r.date).days >= -30 && !r.todos.length).length;
+        if (recentRx) tips.push('💊 For recent prescriptions, note how long each medicine runs and when to refill or review it.');
+        if (reps.some(r => r.kind === 'discharge') && !reps.some(r => r.kind === 'bill')) tips.push('🏥 You have a discharge summary but no hospital bill saved. Insurance claims usually need both.');
+        if (reps.some(r => r.files && r.kind !== 'other') && !tips.length) tips.push('📦 Your photos are saved only on this device. Keep the paper originals of bills and discharge papers too.');
+        return tips;
+      }
+
+      // Compact text version of the archive for Gemini (chat answers + review). Newest first, capped.
+      function repContextForAI(maxChars) {
+        const lines = [];
+        let used = 0;
+        for (const r of sortedReports()) {
+          const parts = [`${r.date || 'undated'} | ${REP_KINDS[r.kind].lbl} | "${r.title}" | for ${r.who}`];
+          if (r.provider) parts.push('from ' + r.provider);
+          if (r.tests.length) parts.push('results: ' + r.tests.map(t => `${t.name} ${t.value}${t.unit ? ' ' + t.unit : ''}${t.range ? ' (ref ' + t.range + ')' : ''}${t.flag ? ' [' + t.flag + ']' : ''}`).join('; '));
+          if (r.amount != null) parts.push('amount ' + (r.currency ? r.currency + ' ' : '') + r.amount + (r.ins !== 'na' ? ' insurance: ' + REP_INS[r.ins] : ''));
+          if (r.summary) parts.push('summary: ' + r.summary.replace(/\s*\n\s*/g, ' ').slice(0, 400));
+          const open = r.todos.filter(t => !t.done);
+          if (open.length) parts.push('open to-dos: ' + open.map(t => t.text + (t.due ? ' (by ' + t.due + ')' : '')).join('; '));
+          if (r.notes) parts.push('notes: ' + r.notes.replace(/\s*\n\s*/g, ' ').slice(0, 200));
+          const line = '- ' + parts.join(' | ');
+          if (used + line.length > maxChars) { lines.push(`- (${state.reports.length - lines.length} older entries not shown)`); break; }
+          lines.push(line); used += line.length;
+        }
+        return lines.join('\n');
+      }
+
+      function repExtractPrompt() {
+        const cur = REP_CUR[state.region] || '';
+        return `You read medical reports, prescriptions, bills and receipts for a family expecting or caring for a newborn. ${contextLine()} Today is ${ymd(todayParts().t)}.
+Return ONLY one JSON object:
+{"kind": one of ${JSON.stringify(Object.keys(REP_KINDS))},
+ "title": short name, e.g. "Thyroid profile (TSH, T3, T4)", "HbA1c test", "Delivery bill",
+ "date": "YYYY-MM-DD" of the test, visit or bill ("" if not visible),
+ "who": "mother", "baby" or "family" (patient on the document),
+ "provider": lab, hospital, doctor or shop name,
+ "amount": total payable as a number, or null,
+ "currency": ISO code${cur ? ' (usually ' + cur + ')' : ''},
+ "tests": every measured value as [{"name": common test name such as "HbA1c", "TSH", "Haemoglobin", "Fasting glucose", "value": as printed, "unit": "", "range": reference range as printed, "flag": "high", "low", "abnormal" or ""}], [] if none,
+ "summary": 2 to 4 short plain-language lines, each starting with "• ": what the document is and anything notable. Mark values outside the reference range with ⚠️ and say to discuss them with the doctor. No diagnosis, no medicine doses.
+ "todos": up to 5 practical follow-ups [{"text": "...", "due": "YYYY-MM-DD" or ""}], only if grounded in the document or clearly standard: follow-up visit or repeat test written on it, when a medicine course ends, next vaccine dose, claim this bill from insurance, keep for tax or warranty.
+}
+Several pages belong to one document. If something is unreadable, leave it empty instead of guessing.`;
+      }
+
+      function parseJsonLoose(t) {
+        const s = String(t || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+        try { return JSON.parse(s); } catch (e) {}
+        const a = s.indexOf('{'), b = s.lastIndexOf('}');
+        if (a >= 0 && b > a) { try { return JSON.parse(s.slice(a, b + 1)); } catch (e) {} }
+        return null;
+      }
+
+      // One-shot (non-streaming) Gemini call, used for reading documents and the archive review.
+      async function geminiOnce(parts, sys, json) {
+        if (navigator.onLine === false) throw aiError('offline');
+        const key = String(state.aiSettings.apiKey || '').trim();
+        if (!key && !inGeminiCanvas()) throw aiError('nokey');
+        const custom = state.aiSettings.customModelId;
+        const models = custom ? [custom].concat(VISION_CHAIN.filter(m => m !== custom)) : VISION_CHAIN.slice();
+        const gen = { temperature: 0.2, maxOutputTokens: 8192 };
+        if (json) gen.responseMimeType = 'application/json';
+        const payload = JSON.stringify({ contents: [{ role: 'user', parts }], systemInstruction: { parts: [{ text: sys }] }, generationConfig: gen });
+        let lastErr = aiError('unknown');
+        for (const model of models) {
+          const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+          const timer = setTimeout(() => ctl && ctl.abort(), 90000);
+          let res;
+          try {
+            const headers = { 'Content-Type': 'application/json' };
+            if (key) headers['x-goog-api-key'] = key;
+            res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent` + (key ? '' : '?key='), { method: 'POST', headers, body: payload, signal: ctl ? ctl.signal : undefined });
+          } catch (e) {
+            clearTimeout(timer);
+            throw aiError(e && e.name === 'AbortError' ? 'timeout' : (navigator.onLine === false ? 'offline' : 'network'));
+          }
+          if (!res.ok) {
+            clearTimeout(timer);
+            let msg = '';
+            try { const j = await res.json(); msg = (j && j.error && j.error.message) || ''; } catch (e) {}
+            if (res.status === 401 || res.status === 403 || (res.status === 400 && /api key|api_key/i.test(msg))) throw aiError('auth', msg);
+            if (res.status === 429) { lastErr = aiError('rate'); continue; }
+            if (res.status === 413) throw aiError('model', 'document too large');
+            if (res.status >= 500) { lastErr = aiError('server', String(res.status)); continue; }
+            lastErr = aiError('model', `${model}: HTTP ${res.status}`);
+            continue;
+          }
+          let text = '';
+          try { text = partsText(await res.text()); }
+          catch (e) { clearTimeout(timer); throw aiError(e && e.name === 'AbortError' ? 'timeout' : 'network'); }
+          clearTimeout(timer);
+          if (text.trim()) return { text: text.trim(), model };
+          lastErr = aiError('empty');
+        }
+        throw lastErr;
+      }
+
+      function blobToB64(blob) {
+        return new Promise((res, rej) => {
+          const rd = new FileReader();
+          rd.onload = () => res(String(rd.result).split(',')[1] || '');
+          rd.onerror = () => rej(rd.error);
+          rd.readAsDataURL(blob);
+        });
+      }
+      function shrinkImage(file) {
+        return new Promise(resolve => {
+          let url = '';
+          const keep = () => resolve({ type: file.type || 'image/jpeg', blob: file, name: file.name || 'page.jpg' });
+          try {
+            url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const sc = Math.min(1, 1800 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+                const c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+                const g = c.getContext('2d');
+                g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+                g.drawImage(img, 0, 0, c.width, c.height);
+                URL.revokeObjectURL(url);
+                c.toBlob(b => (b && b.size < file.size ? resolve({ type: 'image/jpeg', blob: b, name: (file.name || 'page').replace(/\.\w+$/, '') + '.jpg' }) : keep()), 'image/jpeg', 0.82);
+              } catch (e) { URL.revokeObjectURL(url); keep(); }
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+            img.src = url;
+          } catch (e) { resolve(null); }
+        });
+      }
+      async function prepFiles(list) {
+        const out = [];
+        let skipped = 0, bytes = 0;
+        for (const f of list.slice(0, REP_MAX_FILES)) {
+          let p = null;
+          if (/^image\//.test(f.type)) p = await shrinkImage(f);
+          else if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')) p = { type: 'application/pdf', blob: f, name: f.name || 'document.pdf' };
+          if (!p || bytes + p.blob.size > REP_MAX_BYTES) { skipped++; continue; }
+          bytes += p.blob.size; out.push(p);
+        }
+        return { files: out, skipped: skipped + Math.max(0, list.length - REP_MAX_FILES) };
+      }
+      function draftFromAi(o, model) {
+        if (!isObj(o)) return null;
+        const amt = typeof o.amount === 'number' ? o.amount : parseFloat(String(o.amount == null ? '' : o.amount).replace(/[^0-9.]/g, ''));
+        const cur = String(o.currency || '').toUpperCase().trim();
+        return {
+          kind: oneOf(o.kind, Object.keys(REP_KINDS), 'other'),
+          title: str(o.title, 140).trim(),
+          date: parseYMD(o.date) ? o.date : '',
+          who: oneOf(o.who, Object.keys(REP_WHO), 'mother'),
+          provider: str(o.provider, 120).trim(),
+          amount: isFinite(amt) && amt > 0 ? amt : null,
+          currency: CUR_RE.test(cur) ? cur : (REP_CUR[state.region] || ''),
+          ins: 'na',
+          summary: Array.isArray(o.summary) ? o.summary.map(s => '• ' + String(s).replace(/^•\s*/, '')).join('\n').slice(0, 3000) : str(o.summary, 3000),
+          tests: cleanTests(o.tests),
+          todos: cleanTodos(o.todos),
+          model: str(model, 60)
+        };
+      }
+
+      async function loadRepFiles(id) {
+        const r = state.reports.find(x => x.id === id);
+        if (!r) return;
+        const files = await RepFiles.get(id);
+        repUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+        repUrls = [];
+        const box = $('repFiles');
+        if (!box || modalType !== 'report') return;
+        if (!files.length) {
+          box.innerHTML = r.files ? '<div class="src">📎 The photos for this entry are saved in the browser or phone where you added them.</div>' : '';
+          return;
+        }
+        box.className = 'rep-files' + (files.length === 1 ? ' one' : '');
+        box.innerHTML = files.map((f, i) => {
+          if (/^image\//.test(f.type)) {
+            const u = URL.createObjectURL(f.blob); repUrls.push(u);
+            return `<button class="rep-img" data-act="repOpenFile" data-arg="${esc(id)}|${i}" aria-label="Open page ${i + 1} full size"><img src="${u}" alt="Page ${i + 1} of ${esc(r.title)}" /></button>`;
+          }
+          return `<button class="btn btn-soft" data-act="repOpenFile" data-arg="${esc(id)}|${i}">📄 Open PDF${files.length > 1 ? ' ' + (i + 1) : ''}</button>`;
+        }).join('');
+      }
+      function showRep(id) { openModal('report', id); loadRepFiles(id); }
+
+      function repRowHtml(r) {
+        const k = REP_KINDS[r.kind];
+        const open = r.todos.filter(t => !t.done).length;
+        const flags = r.tests.filter(t => t.flag).length;
+        const meta = [r.date ? fmtDay(r.date) : 'No date', REP_WHO[r.who].replace(/^\S+\s/, ''), r.provider].filter(Boolean).join(' · ');
+        return `<button class="rep-row" data-act="repOpen" data-arg="${esc(r.id)}">
+            <span class="rep-ico" aria-hidden="true">${k.ico}</span>
+            <span class="rep-main"><span class="rep-title">${esc(r.title)}</span><span class="rep-meta">${esc(meta)}</span>
+              ${r.tests.length ? `<span class="rep-meta">🔬 ${esc(r.tests.slice(0, 4).map(t => t.name).join(', '))}${r.tests.length > 4 ? ' +' + (r.tests.length - 4) : ''}</span>` : ''}</span>
+            <span class="rep-side">${r.amount != null ? `<span>${esc(fmtMoney(r.amount, r.currency))}</span>` : ''}
+              ${r.ins === 'claim' ? '<span class="badge warn">To claim</span>' : r.ins === 'claimed' ? '<span class="badge ok">Claimed</span>' : ''}
+              ${flags ? `<span class="badge warn">⚠️ ${flags}</span>` : ''}${open ? `<span class="badge">☐ ${open}</span>` : ''}</span>
+          </button>`;
+      }
+      function repListHtml() {
+        const list = sortedReports().filter(r => repMatches(r, repQuery));
+        if (!state.reports.length) return '';
+        return list.length ? list.map(repRowHtml).join('') : '<div class="ai-empty">Nothing matches. Try another word or filter.</div>';
+      }
+      function renderRepList() { const el = $('repList'); if (el) el.innerHTML = repListHtml(); }
+
+      function viewReports() {
+        const n = state.reports.length, sp = repSpend(), todos = openTodos(), tips = repTips();
+        const shown = repShowAll ? todos : todos.slice(0, 6);
+        const ai = aiReady();
+        const busy = repBusy === 'scan' ? 'Reading…' : '';
+        return `<div class="rep-wrap stack">
+          <div class="card stack">
+            <div class="page-head"><div class="sec-title">🗂️ Reports archive</div><div class="sec-sub">Reports, prescriptions, bills and receipts in one log, with what to take care of next.</div></div>
+            <input type="file" id="repFile" accept="image/*,application/pdf" multiple hidden data-change="repFilePicked" />
+            <div class="rep-actions">
+              <button class="btn btn-primary" data-act="repPick" ${repBusy ? 'disabled' : ''}>${busy || '📷 Scan or upload'}</button>
+              <button class="btn btn-soft" data-act="repNew">✍️ Add by hand</button>
+            </div>
+            <div class="src">${ai ? 'Take a photo or pick a PDF (up to 6 pages). Gemini reads it and fills in the details and test values for you to check.' : 'Without a Gemini key you can still add entries by hand. Add a free key in ⚙️ Settings to have reports read automatically.'} Photos stay on this device.</div>
+            ${n ? `<div class="rep-stats">
+              <div class="rep-stat"><b>${n}</b><span>document${n > 1 ? 's' : ''}</span></div>
+              <div class="rep-stat"><b>${esc(fmtMoney(sp.monthT, sp.main) || '0')}</b><span>spent this month</span></div>
+              <div class="rep-stat"><b>${todos.length}</b><span>to take care of</span></div>
+            </div>` : ''}
+          </div>
+          ${n ? `<div class="card stack">
+            <div class="row-between"><div class="sec-title">✅ Things to take care of</div>${todos.length ? `<span class="badge ${todos.some(x => x.d.cls === 'late') ? 'warn' : ''}">${todos.length} open</span>` : ''}</div>
+            ${todos.length ? shown.map(({ r, t, d }) => `<label class="chk-row rep-todo">
+                <input type="checkbox" data-change="toggleRepTodo" data-arg="${esc(r.id)}|${esc(t.id)}" />
+                <span class="chk-txt">${esc(t.text)}<span class="due ${d.cls}">${REP_KINDS[r.kind].ico} ${esc(r.title)}${d.txt ? ' · ' + esc(d.txt) : ''}</span></span></label>`).join('')
+              : '<div class="ai-empty">Nothing pending right now. 🎉</div>'}
+            ${todos.length > 6 ? `<button class="btn btn-ghost" data-act="repToggleAll">${repShowAll ? 'Show fewer' : `Show all ${todos.length}`}</button>` : ''}
+            ${tips.length ? `<div class="rep-tips">${tips.map(t => `<div class="callout">${esc(t)}</div>`).join('')}</div>` : ''}
+            ${state.reportsReview ? `<div class="callout ok stack" style="gap:6px"><div><strong>✨ AI review</strong> <span class="src">${esc(fmtDay(state.reportsReview.at))}</span></div><div>${formatMd(state.reportsReview.text)}</div></div>` : ''}
+            ${repReviewErr ? `<div class="banner" role="status">⚠️ <span>${formatMd(repReviewErr)}</span></div>` : ''}
+            <button class="btn btn-soft" data-act="repReview" ${repBusy ? 'disabled' : ''}>${repBusy === 'review' ? 'Reviewing your archive…' : state.reportsReview ? '✨ Refresh AI review' : '✨ Review my archive with AI'}</button>
+          </div>
+          <div class="card stack">
+            <div class="row-between"><div class="sec-title">📒 Log</div><button class="btn btn-ghost" data-act="repCsv">⬇️ CSV</button></div>
+            <div class="seg rep-filter" role="group" aria-label="Filter">
+              ${[['all', 'All'], ['med', 'Medical'], ['money', 'Bills'], ['todo', 'To-do']].map(([v, l]) => `<button class="seg-btn ${repFilter === v ? 'active' : ''}" data-act="repFilter" data-arg="${v}" aria-pressed="${repFilter === v}">${l}</button>`).join('')}
+            </div>
+            <input class="input" type="search" data-input="repSearch" value="${esc(repQuery)}" maxlength="80" placeholder="Search: thyroid, HbA1c, Apollo, November…" aria-label="Search the archive" />
+            <div class="stack" id="repList" style="gap:8px">${repListHtml()}</div>
+            <div class="src">Ask questions about these in 💬 Chat, for example "What was my HbA1c in November?"</div>
+          </div>` : `<div class="card stack"><div class="ai-empty">No documents yet. Start with your latest test report or hospital bill.<br/>Then ask things like "When was my last thyroid test?" in 💬 Chat.</div></div>`}
+          <div class="src" style="text-align:center">AI summaries can be wrong and aren't medical advice. Always check the original report with your doctor.</div>
+        </div>`;
+      }
+
+      function repTodosToText(todos) { return (todos || []).map(t => t.text + (t.due ? ` (by ${t.due})` : '')).join('\n'); }
+      function repTodosFromText(txt, prev) {
+        return String(txt || '').split('\n').map(l => l.trim().replace(/^[-•*☐]\s*/, '')).filter(Boolean).slice(0, 20).map((l, i) => {
+          const m = /\s*\((?:by|due)?\s*(\d{4}-\d{2}-\d{2})\)\s*$/i.exec(l);
+          const text = (m ? l.slice(0, m.index) : l).trim().slice(0, 300);
+          const old = (prev || []).find(t => t.text === text);
+          return { id: old ? old.id : 'rt_' + i + Math.random().toString(36).slice(2, 10), text, due: m && parseYMD(m[1]) ? m[1] : '', done: !!(old && old.done) };
+        }).filter(t => t.text);
+      }
+
+      const REP_CHIPS = ['What was my HbA1c in my last test?', 'When did I last get my thyroid checked?', 'Which bills are still to claim?'];
+      const aiChips = () => (state.reports.length ? REP_CHIPS.concat(AI_CHIPS) : AI_CHIPS);
       function viewAI() {
+        const open = state.reports.reduce((n, r) => n + r.todos.filter(t => !t.done).length, 0);
+        const rep = state.aiView === 'reports';
+        return `<div class="seg ai-switch" role="group" aria-label="Ask AI section">
+            <button class="seg-btn ${rep ? '' : 'active'}" data-act="setAiView" data-arg="chat" aria-pressed="${!rep}">💬 Chat</button>
+            <button class="seg-btn ${rep ? 'active' : ''}" data-act="setAiView" data-arg="reports" aria-pressed="${rep}">🗂️ Reports${open ? ` <span class="badge warn">${open}</span>` : ''}</button>
+          </div>` + (rep ? viewReports() : viewAIChat());
+      }
+      function viewAIChat() {
         const mode = state.aiSettings.mode;
         const offline = navigator.onLine === false;
         return `
@@ -3205,7 +3696,7 @@
             </div>
             ${offline ? `<div class="banner" role="status">📴 <span>You're offline. Ask AI needs internet, but SOS, Care guides, Shop and your checklists all still work.</span></div>` : ''}
             <div class="chat-box" id="chatBox" aria-live="polite">
-              ${state.aiChat.length === 0 ? `<div class="ai-empty">Ask any newborn or postpartum question. Tap a suggestion below to start.</div>` :
+              ${state.aiChat.length === 0 ? `<div class="ai-empty">Ask any newborn or postpartum question${state.reports.length ? ', or about your saved reports and bills' : ''}. Tap a suggestion below to start.</div>` :
                 state.aiChat.map((m, i) => m.role === 'user' ? `<div class="msg user">${esc(m.text)}</div>` : `
                   <div class="msg ai stack" style="gap:6px;${m.err ? 'border:1px solid var(--red-text)' : ''}">
                     <div>${formatMd(m.text)}</div>
@@ -3215,7 +3706,7 @@
                   </div>`).join('')}
               ${aiBusy ? `<div class="msg ai" id="aiThinking">${aiPartial ? formatMd(aiPartial) : 'Thinking…'}</div>` : ''}
             </div>
-            <div class="h-scroll">${AI_CHIPS.map((c, i) => `<button class="chip" data-act="useChip" data-arg="${i}">${esc(c)}</button>`).join('')}</div>
+            <div class="h-scroll">${aiChips().map((c, i) => `<button class="chip" data-act="useChip" data-arg="${i}">${esc(c)}</button>`).join('')}</div>
             <div class="stack" style="gap:6px">
               <div class="voice-bar">
                 <button type="button" id="micBtn" class="btn ${Voice.state === 'listening' ? 'btn-primary live' : 'btn-primary'} mic-btn" data-act="voiceTap" aria-pressed="${Voice.state !== 'idle'}" ${aiBusy && Voice.state === 'idle' ? 'disabled' : ''}>${Voice.state === 'listening' ? '⏹ Stop listening' : Voice.state === 'speaking' ? '⏹ Stop talking' : Voice.state === 'thinking' ? '⏹ Stop voice chat' : '🎙️ Talk to me'}</button>
@@ -3265,7 +3756,9 @@
         const sys = `You are a calm, concise newborn and postpartum educator. ${contextLine()} Align with ${reg.authority} and WHO guidance. Use short bullet points. Don't diagnose or give medicine doses. Be non-judgmental about breastfeeding and formula. If anything sounds like an emergency red flag (e.g. fever of 38°C or higher in a baby under 3 months, breathing trouble, blue lips, unresponsiveness, heavy bleeding, thoughts of self-harm), say clearly to call ${reg.emergency[0].num} or go to the nearest emergency department now.${voiceHint}`;
         const history = state.aiChat.filter(m => !m.err).slice(-8).map(m => ({ role: m.role === 'ai' ? 'model' : 'user', parts: [{ text: m.text }] }));
         if (!history.length || history[history.length - 1].role !== 'user') history.push({ role: 'user', parts: [{ text: question }] });
-        const payload = JSON.stringify({ contents: history, systemInstruction: { parts: [{ text: sys }] }, generationConfig: { temperature: 0.6, maxOutputTokens: deep ? 2048 : 900 } });
+        const arch = state.reports.length ? repContextForAI(16000) : '';
+        const sysFull = arch ? sys + `\n\nThe user's own saved reports archive (today is ${ymd(todayParts().t)}). Use it to answer questions about their results, test dates, prescriptions, bills and follow-ups. Quote the value with its unit and the report date and name. If several tests match, list them by date. If it isn't in the archive, say so plainly and don't guess. Don't diagnose; suggest discussing out-of-range values with their doctor.\n${arch}` : sys;
+        const payload = JSON.stringify({ contents: history, systemInstruction: { parts: [{ text: sysFull }] }, generationConfig: { temperature: 0.6, maxOutputTokens: deep ? 2048 : 900 } });
         const FIRST_MS = deep ? 45000 : 20000, IDLE_MS = 20000;
 
         let lastErr = aiError('unknown');
@@ -3355,13 +3848,14 @@
         window.scrollTo(0, savedScrollY);
       }
 
-      function exportPayload() {
+      function exportPayload(full) {
         return {
           app: 'welcoming-a-new-baby', v: SCHEMA_VERSION, exported: new Date().toISOString(),
           data: {
             dueDate: state.dueDate, region: state.region, globalHemi: state.globalHemi,
             shopStatus: state.shopStatus, customShop: state.customShop, checked: state.checked,
-            customQuestions: state.customQuestions, postpartumMode: state.postpartumMode
+            customQuestions: state.customQuestions, postpartumMode: state.postpartumMode,
+            ...(full ? { reports: state.reports } : {})
           }
         };
       }
@@ -3389,6 +3883,70 @@
       }
 
       const MODALS = {
+        reportBusy() {
+          const n = repDraft ? repDraft.files.length : 1;
+          return ['Reading your document', `
+            <div class="ai-empty" role="status">✨ Gemini is reading ${n} page${n > 1 ? 's' : ''}… this usually takes 10 to 30 seconds.</div>
+            <div class="src">The pages are sent to Google Gemini only to read them. They're saved on this device, not online.</div>`];
+        },
+        reportForm(arg) {
+          const edit = arg && arg !== 'new' ? state.reports.find(r => r.id === arg) : null;
+          const d = edit || (repDraft && repDraft.ai) || { kind: 'report', who: 'mother', ins: 'na', currency: REP_CUR[state.region] || '', todos: [], tests: [] };
+          const files = edit ? edit.files : (repDraft ? repDraft.files.length : 0);
+          const opt = (obj, cur, lbl) => Object.keys(obj).map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(lbl ? lbl(obj[k]) : obj[k])}</option>`).join('');
+          return [edit ? 'Edit entry' : (repDraft && repDraft.ai ? 'Check and save' : 'Add to archive'), `
+            ${!edit && repDraft && repDraft.ai ? '<div class="callout ok">✨ Filled in by AI. Check the details against the paper, then tap Save.</div>' : ''}
+            ${!edit && repDraft && repDraft.err ? `<div class="banner" role="status">⚠️ <span>${formatMd(repDraft.err)} You can fill it in yourself below.</span></div>` : ''}
+            ${files ? `<div class="src">📎 ${files} page${files > 1 ? 's' : ''} attached</div>` : ''}
+            <form data-submit="repSave" data-arg="${esc(edit ? edit.id : 'new')}" class="stack rep-form" style="gap:10px">
+              <label class="fld"><span>Type</span><select id="rKind" class="select">${opt(REP_KINDS, d.kind, k => k.ico + ' ' + k.lbl)}</select></label>
+              <label class="fld"><span>Name</span><input id="rTitle" class="input" maxlength="140" required value="${esc(d.title || '')}" placeholder="e.g. Thyroid test, Delivery bill" /></label>
+              <div class="rep-2">
+                <label class="fld"><span>Date</span><input id="rDate" type="date" class="input" value="${esc(d.date || '')}" /></label>
+                <label class="fld"><span>For</span><select id="rWho" class="select">${opt(REP_WHO, d.who)}</select></label>
+              </div>
+              <label class="fld"><span>Hospital, lab, doctor or shop</span><input id="rProv" class="input" maxlength="120" value="${esc(d.provider || '')}" /></label>
+              <div class="rep-2">
+                <label class="fld"><span>Amount</span><input id="rAmt" class="input" inputmode="decimal" maxlength="14" value="${d.amount != null ? esc(String(d.amount)) : ''}" placeholder="Bills only" /></label>
+                <label class="fld"><span>Currency</span><input id="rCur" class="input" maxlength="3" autocapitalize="characters" value="${esc(d.currency || '')}" placeholder="INR" /></label>
+              </div>
+              <label class="fld"><span>Insurance</span><select id="rIns" class="select">${opt(REP_INS, d.ins)}</select></label>
+              <label class="fld"><span>Summary</span><textarea id="rSum" class="input" maxlength="3000" rows="4" placeholder="What it says, in your words">${esc(d.summary || '')}</textarea></label>
+              ${d.tests && d.tests.length ? `<div class="src">🔬 ${d.tests.length} test value${d.tests.length > 1 ? 's' : ''} saved: ${esc(d.tests.slice(0, 6).map(t => t.name).join(', '))}${d.tests.length > 6 ? '…' : ''}</div>` : ''}
+              <label class="fld"><span>Things to take care of <small>one per line; add a date like (by 2027-01-20)</small></span><textarea id="rTodos" class="input" maxlength="3000" rows="3" placeholder="Repeat TSH test (by 2027-02-15)">${esc(repTodosToText(d.todos))}</textarea></label>
+              <label class="fld"><span>Notes</span><textarea id="rNotes" class="input" maxlength="2000" rows="2" placeholder="Anything else to remember">${esc(d.notes || '')}</textarea></label>
+              <div class="row-wrap"><button type="submit" class="btn btn-primary" style="flex:1 1 140px">Save</button><button type="button" class="btn btn-soft" style="flex:1 1 140px" data-act="closeModal">Cancel</button></div>
+            </form>`];
+        },
+        report(id) {
+          const r = state.reports.find(x => x.id === id);
+          if (!r) return ['Reports archive', '<div class="callout">This entry was deleted.</div>'];
+          const k = REP_KINDS[r.kind];
+          const meta = [r.date ? fmtDay(r.date) : 'No date', REP_WHO[r.who], r.provider].filter(Boolean).join(' · ');
+          return [k.ico + ' ' + r.title, `
+            <div class="src">${esc(k.lbl)} · ${esc(meta)}</div>
+            ${r.amount != null || k.grp === 'money' ? `<div class="row-between" style="flex-wrap:wrap"><strong>${esc(fmtMoney(r.amount, r.currency) || 'No amount')}</strong>
+              <div class="seg" role="group" aria-label="Insurance">${['claim', 'claimed', 'na'].map(v => `<button class="seg-btn ${r.ins === v ? 'active' : ''}" data-act="repSetIns" data-arg="${esc(r.id)}|${v}" aria-pressed="${r.ins === v}">${REP_INS[v]}</button>`).join('')}</div></div>` : ''}
+            <div id="repFiles" class="rep-files">${r.files ? '<div class="src">Loading pages…</div>' : ''}</div>
+            ${r.summary ? `<div class="callout">${formatMd(r.summary)}</div>` : ''}
+            ${r.tests.length ? `<div class="rep-tests-wrap"><table class="rep-tests"><thead><tr><th>Test</th><th>Result</th><th>Range</th></tr></thead><tbody>
+              ${r.tests.map(t => `<tr><td>${esc(t.name)}</td><td><strong>${esc(t.value)}</strong> ${esc(t.unit)}${t.flag ? ` <span class="badge warn">${t.flag === 'high' ? '↑ High' : t.flag === 'low' ? '↓ Low' : '⚠️'}</span>` : ''}</td><td>${esc(t.range)}</td></tr>`).join('')}
+              </tbody></table></div>` : ''}
+            <div class="sec-title">Things to take care of</div>
+            ${r.todos.map(t => { const d = dueInfo(t.due); return `<label class="chk-row rep-todo ${t.done ? 'done' : ''}"><input type="checkbox" ${t.done ? 'checked' : ''} data-change="toggleRepTodo" data-arg="${esc(r.id)}|${esc(t.id)}" /><span class="chk-txt">${esc(t.text)}${d.txt && !t.done ? `<span class="due ${d.cls}">${esc(d.txt)}</span>` : ''}</span></label>`; }).join('') || '<div class="src">Nothing added yet.</div>'}
+            <form data-submit="repAddTodo" data-arg="${esc(r.id)}" class="row-wrap">
+              <input id="repTodoInp" class="input" maxlength="300" placeholder="Add a follow-up… (by 2027-01-20)" aria-label="New follow-up" required />
+              <button type="submit" class="btn btn-primary">Add</button>
+            </form>
+            ${r.notes ? `<div class="callout"><strong>Notes:</strong> ${formatMd(r.notes)}</div>` : ''}
+            <div class="rep-actions">
+              <button class="btn btn-soft" data-act="repAsk" data-arg="${esc(r.id)}">💬 Ask AI about this</button>
+              <button class="btn btn-soft" data-act="repToDocQ" data-arg="${esc(r.id)}">+ Doctor Questions</button>
+              <button class="btn btn-soft" data-act="repEdit" data-arg="${esc(r.id)}">✏️ Edit</button>
+              <button class="btn btn-soft rep-del" data-act="repDel" data-arg="${esc(r.id)}">🗑️ Delete</button>
+            </div>
+            ${r.model ? `<div class="src">Read by ${esc(r.model)}. AI can misread numbers, so check the original.</div>` : ''}`];
+        },
         context() {
           const tl = getTimeline();
           const t = todayParts().t;
@@ -3444,7 +4002,7 @@
             <div class="callout ok">This guide summarises public guidance from:</div>
             <div class="callout"><ul class="rf-list">${SOURCES.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
             <div class="callout"><strong>Not medical advice.</strong> It's an educational aid and doesn't replace your pediatrician, midwife or OB-GYN. Recommendations differ by country and change over time, so always follow your clinician. Content last reviewed December 2026.</div>
-            <div class="src">Your data stays on this device. Nothing is sent anywhere unless you use Ask AI, which sends your question to Google Gemini.</div>`];
+            <div class="src">Your data stays on this device. Nothing is sent anywhere unless you use Ask AI, which sends your question (and, when you scan a document, its pages) to Google Gemini.</div>`];
         },
         tip(id) {
           const it = getShopItems().find(i => i.id === id);
@@ -3621,6 +4179,155 @@
       }
 
       const ACTIONS = {
+        setAiView(v) { state.aiView = oneOf(v, ['chat', 'reports'], 'chat'); save(); renderView(); scrollTopNow(); },
+        repPick() { const f = $('repFile'); if (f) f.click(); },
+        repNew() { repDraft = { files: [] }; openModal('reportForm', 'new'); },
+        async repFilePicked(v, el) {
+          const list = el && el.files ? Array.from(el.files) : [];
+          try { el.value = ''; } catch (e) {}
+          if (!list.length || repBusy) return;
+          const prep = await prepFiles(list);
+          if (!prep.files.length) { toast('Couldn\'t open that file. Use a photo (JPG/PNG) or a PDF under 14 MB'); return; }
+          if (prep.skipped) toast(`${prep.skipped} file${prep.skipped > 1 ? 's were' : ' was'} skipped (too many, too large or unsupported)`);
+          repDraft = { files: prep.files, ai: null, err: '' };
+          if (!aiReady()) { repDraft.err = 'No Gemini key yet, so the details weren\'t read automatically.'; openModal('reportForm', 'new'); return; }
+          repBusy = 'scan'; renderView(); openModal('reportBusy');
+          const draft = repDraft;
+          try {
+            const parts = [];
+            for (const f of draft.files) parts.push({ inline_data: { mime_type: f.type, data: await blobToB64(f.blob) } });
+            parts.push({ text: 'Read this document and return the JSON.' });
+            const res = await geminiOnce(parts, repExtractPrompt(), true);
+            const o = draftFromAi(parseJsonLoose(res.text), res.model);
+            if (!o || !o.title) throw aiError('empty');
+            draft.ai = o;
+          } catch (err) {
+            draft.err = aiErrorText(err);
+          } finally {
+            repBusy = '';
+            if (state.tab === 'ai') renderView();
+          }
+          if (repDraft === draft) openModal('reportForm', 'new');
+        },
+        async repSave(form) {
+          const fid = form && form.getAttribute ? form.getAttribute('data-arg') : 'new';
+          const edit = fid && fid !== 'new' ? state.reports.find(r => r.id === fid) : null;
+          const val = id => { const e = $(id); return e ? e.value : ''; };
+          const title = val('rTitle').trim();
+          if (!title) { const t = $('rTitle'); if (t) t.focus(); return; }
+          const amtRaw = val('rAmt').replace(/[^0-9.]/g, '');
+          const base = edit || (repDraft && repDraft.ai) || {};
+          const draftFiles = !edit && repDraft ? repDraft.files : [];
+          const id = edit ? edit.id : uid('rp_').replace(/[^A-Za-z0-9_]/g, '').slice(0, 33);
+          const rec = sanitizeReport({
+            id, title,
+            kind: val('rKind'), date: val('rDate'), who: val('rWho'), provider: val('rProv'),
+            amount: amtRaw ? parseFloat(amtRaw) : null, currency: val('rCur').toUpperCase().trim(), ins: val('rIns'),
+            summary: val('rSum'), notes: val('rNotes'),
+            tests: base.tests || [], todos: repTodosFromText(val('rTodos'), base.todos),
+            files: edit ? edit.files : draftFiles.length, model: base.model || '', created: edit ? edit.created : Date.now()
+          });
+          if (!rec) return;
+          if (!edit && draftFiles.length) {
+            const ok = await RepFiles.put(id, draftFiles);
+            if (!ok) toast('Saved. This browser can\'t keep the photos after you close it');
+          }
+          if (edit) state.reports = state.reports.map(r => (r.id === id ? rec : r));
+          else state.reports.push(rec);
+          state.reports = state.reports.slice(-300);
+          repDraft = null;
+          save(); closeModal(); renderView();
+          if (!edit) toast('Added to your archive');
+          else toast('Saved');
+        },
+        repOpen(id) { showRep(id); },
+        repEdit(id) { repDraft = null; openModal('reportForm', id); },
+        repDel(id) {
+          const idx = state.reports.findIndex(r => r.id === id);
+          if (idx < 0) return;
+          const rec = state.reports[idx];
+          state.reports.splice(idx, 1);
+          save(); closeModal(); renderView();
+          const token = {};
+          repLastDel = token;
+          toast('Entry deleted', 'Undo', () => { if (repLastDel !== token) return; repLastDel = null; state.reports.splice(Math.min(idx, state.reports.length), 0, rec); save(); renderView(); });
+          setTimeout(() => { if (repLastDel === token) { repLastDel = null; RepFiles.del(id); } }, 6000);
+        },
+        toggleRepTodo(arg) {
+          const [rid, tid] = String(arg || '').split('|');
+          const r = state.reports.find(x => x.id === rid); if (!r) return;
+          const t = r.todos.find(x => x.id === tid); if (!t) return;
+          t.done = !t.done;
+          save();
+          if (modalType === 'report') showRep(rid);
+          if (state.tab === 'ai') { const y = window.scrollY; renderView(); window.scrollTo(0, y); }
+          if (t.done) toast('Marked done');
+        },
+        repAddTodo(form) {
+          const rid = form && form.getAttribute ? form.getAttribute('data-arg') : '';
+          const r = state.reports.find(x => x.id === rid); if (!r) return;
+          const inp = $('repTodoInp');
+          const added = repTodosFromText(inp ? inp.value : '', []);
+          if (!added.length) return;
+          r.todos = r.todos.concat(added.slice(0, 1)).slice(0, 20);
+          save(); showRep(rid); renderView();
+        },
+        repSetIns(arg) {
+          const [rid, v] = String(arg || '').split('|');
+          const r = state.reports.find(x => x.id === rid); if (!r) return;
+          r.ins = oneOf(v, Object.keys(REP_INS), r.ins);
+          save(); showRep(rid); renderView();
+        },
+        repFilter(v) { repFilter = oneOf(v, ['all', 'med', 'money', 'todo'], 'all'); renderView(); },
+        repToggleAll() { repShowAll = !repShowAll; renderView(); },
+        async repOpenFile(arg) {
+          const [rid, i] = String(arg || '').split('|');
+          const r = state.reports.find(x => x.id === rid);
+          const f = (await RepFiles.get(rid))[parseInt(i, 10)];
+          if (!f || !r) return toast('That file isn\'t available on this device');
+          const url = URL.createObjectURL(f.blob);
+          let w = null;
+          try { w = window.open(url, '_blank', 'noopener'); } catch (e) {}
+          if (!w) downloadBlob(f.blob, (r.title.replace(/[^\w\- ]+/g, '').trim() || 'document') + (f.type === 'application/pdf' ? '.pdf' : '.jpg'));
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+        },
+        repAsk(id) {
+          const r = state.reports.find(x => x.id === id); if (!r) return;
+          closeModal();
+          state.aiView = 'chat'; save(); renderView(); scrollTopNow();
+          const inp = $('aiInp');
+          if (inp) { inp.value = `About my ${r.title}${r.date ? ' from ' + fmtDay(r.date) : ''}: what do these results mean, and what should I ask the doctor?`; inp.focus({ preventScroll: true }); }
+        },
+        repToDocQ(id) {
+          const r = state.reports.find(x => x.id === id); if (!r) return;
+          const flagged = r.tests.filter(t => t.flag).map(t => `${t.name} ${t.value}${t.unit ? ' ' + t.unit : ''}`);
+          const text = (`Please go over my ${r.title}${r.date ? ' (' + fmtDay(r.date) + ')' : ''}` + (flagged.length ? `: ${flagged.join(', ')} were outside the range.` : '.')).slice(0, 500);
+          if (!state.customQuestions.some(q => q.text === text)) { state.customQuestions.push({ id: uid('cq_').replace(/[^A-Za-z0-9_]/g, '').slice(0, 33), text }); save(); }
+          toast('Saved to Doctor Questions');
+        },
+        async repReview() {
+          if (repBusy) return;
+          if (!state.reports.length) return toast('Add a report or bill first');
+          repBusy = 'review'; repReviewErr = ''; renderView();
+          try {
+            const sys = `You help a family keep their medical reports, prescriptions, bills and receipts organised around a pregnancy and newborn. ${contextLine()} Today is ${ymd(todayParts().t)}. Align with ${getReg().authority} and WHO guidance. Don't diagnose or give medicine doses. Reply with short bullets under these bold headings, skipping any that don't apply: **Take care of soon** (dated, most urgent first), **Results to discuss with the doctor** (flagged values, and changes between repeat tests with dates), **Bills & insurance** (unclaimed bills, totals, papers to keep), **Worth adding to the archive**. Under 200 words.`;
+            const res = await geminiOnce([{ text: 'My archive:\n' + repContextForAI(24000) }], sys, false);
+            state.reportsReview = { text: res.text.slice(0, 8000), model: res.model, at: ymd(todayParts().t) };
+          } catch (err) {
+            repReviewErr = aiErrorText(err);
+          } finally {
+            repBusy = ''; save();
+            if (state.tab === 'ai') renderView();
+          }
+        },
+        repCsv() {
+          const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+          const rows = [['Date', 'Type', 'Name', 'For', 'Provider', 'Amount', 'Currency', 'Insurance', 'Test results', 'Open to-dos', 'Summary', 'Notes'].map(q).join(',')];
+          sortedReports().forEach(r => rows.push([r.date, REP_KINDS[r.kind].lbl, r.title, r.who, r.provider, r.amount == null ? '' : r.amount, r.currency, REP_INS[r.ins],
+            r.tests.map(t => `${t.name} ${t.value} ${t.unit}`.trim()).join('; '), r.todos.filter(t => !t.done).map(t => t.text + (t.due ? ' (by ' + t.due + ')' : '')).join('; '), r.summary, r.notes].map(q).join(',')));
+          try { downloadBlob(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv' }), 'reports-archive-' + ymd(todayParts().t) + '.csv'); toast('Archive downloaded as CSV'); }
+          catch (e) { toast('Download is blocked here. Open the app in Chrome or Safari'); }
+        },
         setTab(id) {
           if (!NAV.some(n => n.id === id)) return;
           if (state.tab === id) { state.homePhase = null; state.careTopic = null; }
@@ -3758,6 +4465,7 @@
           stopPod();
           safeStore.remove(STORE_KEY);
           LEGACY_KEYS.forEach(k => safeStore.remove(k));
+          RepFiles.clear();
           state = defaults();
           bootNotice = '';
           save(); closeModal(); applyAppearance(); rerender(); scrollTopNow();
@@ -3773,7 +4481,7 @@
         },
         exportFile() {
           try {
-            const blob = new Blob([JSON.stringify(exportPayload(), null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify(exportPayload(true), null, 2)], { type: 'application/json' });
             downloadBlob(blob, 'baby-checklist-backup-' + ymd(todayParts().t) + '.json');
             toast('Backup file downloaded');
           } catch (e) { copyWithFeedback(shareCode(), 'Download blocked, so the share code was copied instead'); }
@@ -3864,7 +4572,7 @@
         // AI
         setAiMode(m) { state.aiSettings.mode = oneOf(m, ['fast', 'deep'], 'fast'); save(); renderView(); },
         clearAi() { state.aiChat = []; save(); renderView(); toast('Chat cleared'); },
-        useChip(i) { const t = AI_CHIPS[parseInt(i, 10)]; const inp = $('aiInp'); if (inp && t) { inp.value = t; inp.focus({ preventScroll: true }); } },
+        useChip(i) { const t = aiChips()[parseInt(i, 10)]; const inp = $('aiInp'); if (inp && t) { inp.value = t; inp.focus({ preventScroll: true }); } },
         handoffGemini() {
           const inp = $('aiInp');
           const q = (inp && inp.value.trim()) || 'What should we prepare first for our baby?';
@@ -3968,6 +4676,12 @@
         state.shopSearch = el.value.slice(0, 100);
         saveSoon();
         renderShopList(); // list only: the search box keeps focus and caret
+      });
+      document.addEventListener('input', e => {
+        const el = e.target.closest('[data-input="repSearch"]');
+        if (!el) return;
+        repQuery = el.value.slice(0, 80);
+        renderRepList(); // list only: keeps focus and caret in the search box
       });
       // Enter sends in Ask AI (Shift+Enter = newline)
       document.addEventListener('keydown', e => {

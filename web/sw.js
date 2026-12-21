@@ -1,5 +1,5 @@
 // Offline-first service worker. VERSION changes whenever index.html changes.
-const VERSION = '035ddf0082c4';
+const VERSION = 'a32c6d0902f8';
 const CACHE = 'new-baby-' + VERSION;
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-192.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];

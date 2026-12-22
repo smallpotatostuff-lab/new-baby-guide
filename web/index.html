@@ -1350,6 +1350,17 @@
     .watch-prog { font-size: 0.78rem; color: var(--accent); font-weight: 700; }
     .script-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; min-height: 140px; white-space: pre; }
     .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
+
+    /* ==================== Reports: sections by type ==================== */
+    .rep-kinds { padding: 2px 0; }
+    .rep-kinds .chip .n { margin-left: 6px; font-size: 0.72rem; font-weight: 800; opacity: .75; }
+    .rep-sec { border: 0; margin: 0; padding: 0; }
+    .rep-sec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 2px; font-weight: 800; font-size: 0.86rem; color: var(--text); border-bottom: 1px solid var(--border); }
+    .rep-sec > summary::-webkit-details-marker { display: none; }
+    .rep-sec > summary .chev { transition: transform .2s ease; }
+    .rep-sec[open] > summary .chev { transform: rotate(90deg); }
+    .rep-sec-body { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+    .rep-sec-sum { font-size: 0.74rem; color: var(--text-2); font-weight: 600; margin-left: auto; margin-right: 6px; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -3366,6 +3377,8 @@
 
       const VISION_CHAIN = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
       const REP_MAX_FILES = 6, REP_MAX_BYTES = 14 * 1024 * 1024;
+      const REP_PLURAL = { report: 'Lab reports', scan: 'Scans', prescription: 'Prescriptions', vaccine: 'Vaccinations', discharge: 'Discharge summaries', bill: 'Bills', receipt: 'Receipts', insurance: 'Insurance', other: 'Other' };
+      let repKind = 'all', repClosed = {};
       let repDraft = null, repBusy = '', repFilter = 'all', repQuery = '', repShowAll = false, repReviewErr = '', repUrls = [], repLastDel = null;
       const aiReady = () => !!String(state.aiSettings.apiKey || '').trim() || inGeminiCanvas();
 
@@ -3710,6 +3723,7 @@
         return out.sort((a, b) => a.d.days - b.d.days);
       }
       function repMatches(r, q) {
+        if (repKind !== 'all' && r.kind !== repKind) return false;
         if (repFilter === 'med' && REP_KINDS[r.kind].grp !== 'med') return false;
         if (repFilter === 'money' && REP_KINDS[r.kind].grp !== 'money' && r.amount == null) return false;
         if (repFilter === 'todo' && !r.todos.some(t => !t.done)) return false;
@@ -3938,7 +3952,30 @@ Several pages belong to one document. If something is unreadable, leave it empty
       function repListHtml() {
         const list = sortedReports().filter(r => repMatches(r, repQuery));
         if (!state.reports.length) return '';
-        return list.length ? list.map(repRowHtml).join('') : '<div class="ai-empty">Nothing matches. Try another word or filter.</div>';
+        if (!list.length) return '<div class="ai-empty">Nothing matches. Try another word or filter.</div>';
+        // "All types": one section per document type, in a fixed order, so prescriptions, bills, reports and scans sit apart.
+        if (repKind !== 'all') return list.map(repRowHtml).join('');
+        return Object.keys(REP_KINDS).map(k => {
+          const rows = list.filter(r => r.kind === k);
+          if (!rows.length) return '';
+          const money = REP_KINDS[k].grp === 'money' ? rows.reduce((a, r) => a + (r.amount != null && (!r.currency || r.currency === (REP_CUR[state.region] || r.currency)) ? r.amount : 0), 0) : 0;
+          const cur = REP_CUR[state.region] || (rows.find(r => r.currency) || {}).currency || '';
+          return `<details class="rep-sec" data-kind="${k}" ${repClosed[k] && !repQuery ? '' : 'open'}>
+            <summary data-act="repSecToggle" data-arg="${k}"><span>${REP_KINDS[k].ico} ${esc(REP_PLURAL[k] || REP_KINDS[k].lbl)} <span class="badge">${rows.length}</span></span>${money ? `<span class="rep-sec-sum">${esc(fmtMoney(money, cur))}</span>` : ''}<span class="chev" aria-hidden="true">›</span></summary>
+            <div class="rep-sec-body">${rows.map(repRowHtml).join('')}</div>
+          </details>`;
+        }).join('');
+      }
+      function repKindChips() {
+        const counts = {};
+        state.reports.forEach(r => { counts[r.kind] = (counts[r.kind] || 0) + 1; });
+        const kinds = Object.keys(REP_KINDS).filter(k => counts[k]);
+        if (repKind !== 'all' && !counts[repKind]) repKind = 'all';
+        if (kinds.length < 2 && repKind === 'all') return '';
+        return `<div class="h-scroll rep-kinds" role="group" aria-label="Document type">
+          <button class="chip ${repKind === 'all' ? 'active' : ''}" data-act="repKind" data-arg="all" aria-pressed="${repKind === 'all'}">All types<span class="n">${state.reports.length}</span></button>
+          ${kinds.map(k => `<button class="chip ${repKind === k ? 'active' : ''}" data-act="repKind" data-arg="${k}" aria-pressed="${repKind === k}">${REP_KINDS[k].ico} ${esc(REP_PLURAL[k] || REP_KINDS[k].lbl)}<span class="n">${counts[k]}</span></button>`).join('')}
+        </div>`;
       }
       function renderRepList() { const el = $('repList'); if (el) el.innerHTML = repListHtml(); }
 
@@ -3980,6 +4017,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
             <div class="seg rep-filter" role="group" aria-label="Filter">
               ${[['all', 'All'], ['med', 'Medical'], ['money', 'Bills'], ['todo', 'To-do']].map(([v, l]) => `<button class="seg-btn ${repFilter === v ? 'active' : ''}" data-act="repFilter" data-arg="${v}" aria-pressed="${repFilter === v}">${l}</button>`).join('')}
             </div>
+            ${repKindChips()}
             <input class="input" type="search" data-input="repSearch" value="${esc(repQuery)}" maxlength="80" placeholder="Search: thyroid, HbA1c, Apollo, November…" aria-label="Search the archive" />
             <div class="stack" id="repList" style="gap:8px">${repListHtml()}</div>
             <div class="src">Ask questions about these in 💬 Chat, for example "What was my HbA1c in November?"</div>
@@ -4640,6 +4678,15 @@ Several pages belong to one document. If something is unreadable, leave it empty
           save(); showRep(rid); renderView();
         },
         repFilter(v) { repFilter = oneOf(v, ['all', 'med', 'money', 'todo'], 'all'); renderView(); },
+        repKind(v) { repKind = v === 'all' || Object.prototype.hasOwnProperty.call(REP_KINDS, v) ? v : 'all'; renderView(); },
+        repSecToggle(k, el, ev) {
+          // keep the native <details> toggle, just remember the choice for the next render
+          if (ev) ev.preventDefault();
+          const d = el && el.closest('details');
+          if (!d) return;
+          d.open = !d.open;
+          repClosed[k] = !d.open;
+        },
         repToggleAll() { repShowAll = !repShowAll; renderView(); },
         async repOpenFile(arg) {
           const [rid, i] = String(arg || '').split('|');

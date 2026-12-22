@@ -4,7 +4,11 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.accounts.AccountManager;
 import android.content.SharedPreferences;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.net.Uri;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
@@ -200,6 +204,61 @@ public class FolderWatchPlugin extends Plugin {
         String key = call.getString("key");
         JSObject ret = new JSObject();
         ret.put("value", key == null ? "" : prefs().getString(key, ""));
+        call.resolve(ret);
+    }
+
+    /** Opens a saved document (base64) in the phone's own viewer: no Google account involved. */
+    @PluginMethod
+    public void openData(PluginCall call) {
+        final String data = call.getString("data");
+        final String type = call.getString("type", "application/pdf");
+        String name = call.getString("name", "document.pdf");
+        if (data == null) {
+            call.reject("no-data");
+            return;
+        }
+        final String safe = name.replaceAll("[^A-Za-z0-9._ -]", "").trim().isEmpty() ? "document.pdf" : name.replaceAll("[^A-Za-z0-9._ -]", "").trim();
+        io.execute(() -> {
+            try {
+                File dir = new File(getContext().getCacheDir(), "open");
+                if (!dir.exists()) dir.mkdirs();
+                File[] old = dir.listFiles();
+                if (old != null) for (File o : old) if (System.currentTimeMillis() - o.lastModified() > 3600_000L) o.delete();
+                File f = new File(dir, safe);
+                try (FileOutputStream out = new FileOutputStream(f)) {
+                    out.write(Base64.decode(data, Base64.DEFAULT));
+                }
+                Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, type);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(i);
+                call.resolve();
+            } catch (ActivityNotFoundException e) {
+                call.reject("no-viewer");
+            } catch (Exception e) {
+                call.reject("open-failed: " + e.getMessage());
+            }
+        });
+    }
+
+    /** Android's own account chooser for Google accounts; returns the picked email. Needs no permission. */
+    @PluginMethod
+    public void chooseAccount(PluginCall call) {
+        Intent intent = AccountManager.newChooseAccountIntent(null, null, new String[] { "com.google" }, null, null, null, null);
+        startActivityForResult(call, intent, "onAccountChosen");
+    }
+
+    @ActivityCallback
+    private void onAccountChosen(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null) {
+            call.reject("cancelled");
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("name", data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME));
         call.resolve(ret);
     }
 }

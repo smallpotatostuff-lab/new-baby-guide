@@ -1463,6 +1463,50 @@
     .rep-open small { font-size: 0.66rem; font-weight: 700; color: var(--accent); }
     .rep-open:hover { background: var(--surface-2); }
     .read-banner { background: var(--accent-soft); color: var(--text); }
+
+    html[data-tab="ai"] .ctx-pill { display: none; }
+    .rep-wrap { display: flex; flex-direction: column; }
+    .rep-wrap > .rep-log { order: 2; }
+    .rep-wrap > .card:not(.rep-log):not(:first-child) { order: 3; }
+    .rep-wrap > .rep-watch { order: 4; }
+    .rep-wrap > .src:last-child { order: 5; }
+    /* ==================== Readable chat, verified values, one-line names ==================== */
+    .chat-box { max-height: none !important; overflow: visible !important; gap: 12px; }
+    .msg { font-size: 0.95rem; line-height: 1.6; padding: 12px 15px; }
+    .msg.user { max-width: 85%; }
+    .msg.ai { max-width: 100%; width: 100%; }
+    .msg .md-p + .md-p { margin-top: 6px; }
+    .msg .md-gap { height: 8px; }
+    .msg .md-h { font-weight: 700; margin: 8px 0 2px; }
+    .msg .md-ul, .msg .md-ol { margin: 4px 0; padding-left: 20px; }
+    .msg .md-ul li, .msg .md-ol li { margin: 4px 0; padding-left: 2px; }
+    .msg .md-ul li::marker { color: var(--accent); }
+    .chat-more { align-self: center; }
+    .typing { display: inline-flex; gap: 4px; align-items: center; height: 1.2em; }
+    .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); opacity: .4; animation: typingDot 1.2s infinite ease-in-out; }
+    .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+    @keyframes typingDot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: .9; transform: translateY(-3px); } }
+    .facts { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); overflow: hidden; }
+    .facts-h { font-weight: 700; font-size: 0.82rem; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .fact { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 12px; text-align: left; border-top: 1px solid var(--border); font-size: 0.86rem; min-height: 44px; }
+    .fact:first-of-type { border-top: 0; }
+    .fact-d { flex: 0 0 92px; color: var(--text-2); font-size: 0.78rem; }
+    .fact-v { flex: 1 1 auto; min-width: 0; }
+    .fact-o { color: var(--text-2); }
+    .rep-title.mq-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; display: block; }
+    .rep-title.mq-line > .mq { display: inline-block; will-change: transform; }
+    .rep-title.mq-line.mq-on { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 14px), transparent); }
+    .rep-title.mq-line.mq-on > .mq { animation: itemMarquee var(--mq-dur, 8s) ease-in-out var(--mq-delay, 0s) infinite; }
+    .rep-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+    @media (prefers-reduced-motion: reduce) { .rep-title.mq-line.mq-on > .mq { animation: none !important; } }
+
+    /* ==================== Records tab, Care listen buttons ==================== */
+    .care-line { display: flex; gap: 8px; align-items: stretch; }
+    .care-line .nav-card { flex: 1 1 auto; min-width: 0; }
+    .care-listen { flex: 0 0 54px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); color: var(--accent); font-size: 1.25rem; font-weight: 700; }
+    .care-listen.on { background: var(--accent); color: #fff; border-color: transparent; }
+    .care-listen.wide { width: 100%; min-height: 48px; font-size: 0.95rem; }
+    .care-listen-row { margin: 8px 0 12px; }
   </style>
 </head>
 <body>
@@ -1883,7 +1927,7 @@
         { id: 'home', ico: '🏡', lbl: 'Home' },
         { id: 'shop', ico: '🛒', lbl: 'Shop' },
         { id: 'care', ico: '🩺', lbl: 'Care' },
-        { id: 'listen', ico: '🎧', lbl: 'Listen' },
+        { id: 'records', ico: '🗂️', lbl: 'Records' },
         { id: 'ai', ico: '✨', lbl: 'Ask AI' }
       ];
 
@@ -2179,6 +2223,7 @@
           reports: [],
           reportsReview: null,
           aiView: 'chat',
+          driveAccount: '',
           aiSettings: { mode: 'fast', customModelId: '', apiKey: '' },
           podcast: { ch: 0, line: 0, speed: 1, voiceGuide: '', voiceParent: '', useClaude: true, claudeGuide: 'airy', claudeParent: 'rounded' }
         };
@@ -2266,7 +2311,8 @@
         o.dueDate = parseYMD(p.dueDate) ? p.dueDate : '';
         o.region = Object.prototype.hasOwnProperty.call(REGIONS, p.region) ? p.region : d.region;
         o.globalHemi = oneOf(p.globalHemi, ['north', 'south'], 'north');
-        o.tab = oneOf(p.tab, NAV.map(n => n.id), 'home');
+        o.tab = oneOf(p.tab, NAV.map(n => n.id).concat(['listen']), 'home');
+        o.driveAccount = /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(String(p.driveAccount || '')) ? String(p.driveAccount) : '';
         o.homePhase = null;
         o.careTopic = oneOf(p.careTopic, CARE_TOPICS.map(t => t.id), null);
         o.shopStatusFilter = oneOf(p.shopStatusFilter, ['all', 'buy', 'have', 'skip'], 'all');
@@ -2307,7 +2353,8 @@
             if (!isObj(m) || (m.role !== 'user' && m.role !== 'ai')) return;
             const text = str(m.text, 8000);
             const f = Array.isArray(m.f) ? m.f.filter(x => typeof x === 'string' && x.trim()).slice(0, 3).map(x => x.slice(0, 80)) : [];
-            if (text) o.aiChat.push({ role: m.role, text, model: str(m.model, 60), err: m.err === true, f });
+            const facts = Array.isArray(m.facts) ? m.facts.filter(isObj).slice(0, 40).map(x => ({ rid: str(x.rid, 40), date: parseYMD(x.date) ? x.date : '', label: str(x.label, 40), name: str(x.name, 80), value: str(x.value, 40), unit: str(x.unit, 20), flag: str(x.flag, 20) })) : [];
+            if (text) o.aiChat.push({ role: m.role, text, model: str(m.model, 60), err: m.err === true, f, facts });
           });
         }
         if (Array.isArray(p.reports)) {
@@ -2828,6 +2875,7 @@
         const tl = getTimeline();
         const c = getCounts();
         const pill = $('ctxPill');
+        document.documentElement.setAttribute('data-tab', state.tab);
         if (pill) pill.textContent = tl.set ? `${tl.born ? '👶 ' : ''}${tl.monthShort} • ${reg.short} ▾` : `Set due date • ${reg.short} ▾`;
 
         const bnav = $('bottomNav');
@@ -2889,6 +2937,10 @@
             <input type="checkbox" ${on ? 'checked' : ''} data-change="toggleChk" data-arg="${esc(id)}" />
             <span class="chk-txt">${esc(text)}</span></label>`;
       }
+      function careListenBtn(id, title, wide) {
+        const on = careSpeaking === id || (CARE_AUDIO[id] !== undefined && state.podcast.ch === CARE_AUDIO[id] && (podState === 'playing' || podState === 'loading'));
+        return `<button class="care-listen ${wide ? 'wide' : ''} ${on ? 'on' : ''}" data-act="careListen" data-arg="${id}" aria-pressed="${on}" aria-label="${on ? 'Stop' : 'Listen to'} ${esc(title)}"><span aria-hidden="true">${on ? '⏹' : '🔊'}</span>${wide ? `<span>${on ? 'Stop' : 'Listen to this'}</span>` : ''}</button>`;
+      }
       function drillBar(label, act, badge) {
         return `<div class="drill-bar"><button class="back-btn" data-act="${act}">← Back</button><span class="badge" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${badge}</span></div>`;
       }
@@ -2899,7 +2951,7 @@
       function renderView() {
         const main = $('mainView');
         if (!main) return;
-        const views = { home: viewHome, shop: viewShop, care: viewCare, listen: viewListen, ai: viewAI };
+        const views = { home: viewHome, shop: viewShop, care: viewCare, listen: viewListen, records: viewRecords, ai: viewAI };
         const fn = views[state.tab] || viewHome;
         let html;
         try { html = fn(); }
@@ -2910,7 +2962,7 @@
           html = (views[state.tab] || viewHome)();
         }
         main.innerHTML = html;
-        if (state.tab === 'ai') { try { Watch.maybeRun(); } catch (e) {} }
+        if (state.tab === 'records') { try { Watch.maybeRun(); } catch (e) {} }
         try {
           const key = state.tab + '|' + (state.homePhase === null || state.homePhase === undefined ? '' : state.homePhase) + '|' + (state.careTopic || '');
           const tabKey = state.tab;
@@ -2924,7 +2976,9 @@
             clearTimeout(viewAnimTimer);
             viewAnimTimer = setTimeout(() => main.classList.remove('view-enter', 'view-drill'), 700);
           }
+          const enteringAi = state.tab === 'ai' && tabKey !== lastTabKey && state.aiChat.length > 1;
           lastViewKey = key; lastTabKey = tabKey;
+          if (enteringAi) setTimeout(() => { const us = document.querySelectorAll('#chatBox .msg.user'); const u = us[us.length - 1]; if (u) { const y = u.getBoundingClientRect().top + window.scrollY - 76; window.scrollTo(0, Math.max(0, y)); } }, 80);
           if (state.tab === 'ai') {
             const n = state.aiChat.length;
             if (n > lastChatLen) { const msgs = main.querySelectorAll('#chatBox .msg'); const lastMsg = msgs[msgs.length - 1]; if (lastMsg && lastMsg.id !== 'aiThinking') lastMsg.classList.add('msg-new'); }
@@ -2932,7 +2986,8 @@
           }
         } catch (e) {}
         if (state.tab === 'shop') renderShopList(); else setupMarquees(main);
-        if (state.tab === 'ai') { const box = $('chatBox'); if (box) box.scrollTop = box.scrollHeight; }
+
+        document.documentElement.setAttribute('data-tab', state.tab);
         if (state.tab === 'listen') populateVoiceSelects();
       }
 
@@ -3138,8 +3193,8 @@
       function setupMarquees(root) {
         try {
           if (!root) return;
-          const names = root.querySelectorAll('.item-row .item-name');
-          if (mqObserver && (root.id === 'mainView' || root.id === 'shopList')) mqObserver.disconnect();
+          const names = root.querySelectorAll('.item-row .item-name, .mq-line');
+          if (mqObserver && (root.id === 'mainView' || root.id === 'shopList' || root.id === 'repList')) mqObserver.disconnect();
           if (!names.length) return;
           if (!mqObserver && 'IntersectionObserver' in window) {
             mqObserver = new IntersectionObserver(entries => entries.forEach(en => en.target.classList.toggle('mq-on', en.isIntersecting && en.target.dataset.mq === '1')), { rootMargin: '40px 0px' });
@@ -3174,16 +3229,27 @@
       window.addEventListener('resize', () => { clearTimeout(mqResizeT); mqResizeT = setTimeout(() => setupMarquees($('mainView')), 200); });
 
       // --- CARE ---
+
+      // Care topics that have a studio-recorded chapter; the rest are read aloud.
+      const CARE_AUDIO = { abcs: 0, feed: 0, pp: 2, myths: 3, family: 3 };
+      function careText(id) {
+        const d = document.createElement('div');
+        d.innerHTML = viewCareDetail(id);
+        d.querySelectorAll('button, .drill-bar, .disclaimer, input, select, textarea, script, style').forEach(x => x.remove());
+        const t = CARE_TOPICS.find(x => x.id === id);
+        return ((t ? t.title + '. ' : '') + d.textContent.replace(/\s+/g, ' ').trim()).slice(0, 6000);
+      }
+      let careSpeaking = '';
       function viewCare() {
         if (state.careTopic) return viewCareDetail(state.careTopic);
         const reg = getReg();
         return `
-          <div class="page-head"><div class="sec-title">Care &amp; family guides</div><div class="sec-sub">Pick a topic. Content is matched to ${esc(reg.name)} (${esc(reg.authority)}).</div></div>
+          <div class="page-head row-between"><div><div class="sec-title">Care &amp; family guides</div><div class="sec-sub">Pick a topic, or tap 🔊 to listen. Matched to ${esc(reg.name)} (${esc(reg.authority)}).</div></div><button class="btn btn-ghost" data-act="setTab" data-arg="listen">🎧 All audio</button></div>
           <div class="grid-3">
-            ${CARE_TOPICS.map(t => `<button class="nav-card" data-act="openCare" data-arg="${t.id}">
+            ${CARE_TOPICS.map(t => `<div class="care-line"><button class="nav-card" data-act="openCare" data-arg="${t.id}">
               <div class="nav-left"><div class="nav-ico-box" aria-hidden="true">${t.ico}</div>
               <div style="min-width:0"><div class="nav-title">${esc(t.title)}</div><div class="nav-sub">${esc(t.sub)}</div></div></div>
-              <span class="chev" aria-hidden="true">›</span></button>`).join('')}
+              <span class="chev" aria-hidden="true">›</span></button>${t.id === 'docqs' ? '' : careListenBtn(t.id, t.title)}</div>`).join('')}
           </div>
           ${DISCLAIMER}`;
       }
@@ -3315,7 +3381,7 @@
               <button class="btn btn-soft" data-act="copyDocQs">📋 Copy list to share or print</button>
             </div>`;
         }
-        return `${drillBar('Back', 'closeCare', `${topic.ico} ${esc(topic.title)}`)}${body}${DISCLAIMER}`;
+        return `${drillBar('Back', 'closeCare', `${topic.ico} ${esc(topic.title)}`)}${id === 'docqs' ? '' : `<div class="care-listen-row">${careListenBtn(id, topic.title, true)}</div>`}${body}${DISCLAIMER}`;
       }
 
       // --- LISTEN ---
@@ -3758,7 +3824,7 @@
           return 'ok';
         }
         function rerenderIfVisible() {
-          if (state.tab === 'ai' && !modalType) renderView();
+          if (state.tab === 'records' && !modalType) renderView();
           else { const el = $('watchProg'); if (el) el.textContent = W.prog; }
         }
         async function runSource(src, onlyMark) {
@@ -3817,7 +3883,7 @@
           else if (force) toast('No new files');
         };
         W.maybeRun = () => { if (cfg.phone || cfg.drive) setTimeout(() => W.run(false), 400); };
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.tab === 'ai') W.maybeRun(); });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.tab === 'records') W.maybeRun(); });
 
         // First connection: offer to import what's already there, or only files added from now on.
         async function afterConnect(src) {
@@ -4009,7 +4075,7 @@
         const R = { running: false, done: 0, total: 0, note: '' };
         const pending = () => state.reports.filter(r => r.pend && r.tries < 3);
         const sleep = ms => new Promise(res => setTimeout(res, ms));
-        const paint = () => { if (state.tab === 'ai' && !modalType) renderView(); else { const el = $('readProg'); if (el) el.textContent = R.note; } };
+        const paint = () => { if (state.tab === 'records' && !modalType) renderView(); else { const el = $('readProg'); if (el) el.textContent = R.note; } };
         R.count = () => pending().length;
         R.gap = 2500; R.rateWait = 60000;
         R.run = async () => {
@@ -4352,7 +4418,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
         const meta = [r.date ? fmtDay(r.date) : 'No date', REP_WHO[r.who].replace(/^\S+\s/, ''), r.provider].filter(Boolean).join(' · ');
         return `<div class="rep-line"><button class="rep-row" data-act="repOpen" data-arg="${esc(r.id)}">
             <span class="rep-ico" aria-hidden="true">${k.ico}</span>
-            <span class="rep-main"><span class="rep-title">${esc(r.title)}</span><span class="rep-meta">${esc(meta)}</span>
+            <span class="rep-main"><span class="rep-title mq-line" title="${esc(r.title)}"><span class="mq">${esc(r.title)}</span></span><span class="rep-meta">${esc(meta)}</span>
               ${r.tests.length ? `<span class="rep-meta">🔬 ${esc(r.tests.slice(0, 4).map(t => t.name).join(', '))}${r.tests.length > 4 ? ' +' + (r.tests.length - 4) : ''}</span>` : ''}</span>
             <span class="rep-side">${r.amount != null ? `<span>${esc(fmtMoney(r.amount, r.currency))}</span>` : ''}
               ${r.ins === 'claim' ? '<span class="badge warn">To claim</span>' : r.ins === 'claimed' ? '<span class="badge ok">Claimed</span>' : ''}
@@ -4364,7 +4430,8 @@ Several pages belong to one document. If something is unreadable, leave it empty
         if (!state.reports.length) return '';
         if (!list.length) return '<div class="ai-empty">Nothing matches. Try another word or filter.</div>';
         // "All types": one section per document type, in a fixed order, so prescriptions, bills, reports and scans sit apart.
-        if (repKind !== 'all') return list.map(repRowHtml).join('');
+        const capped = (rows, key) => { const lim = repMore.has(key) || repQuery ? rows.length : 8; return rows.slice(0, lim).map(repRowHtml).join('') + (rows.length > lim ? `<button class="btn btn-ghost rep-more" data-act="repMore" data-arg="${esc(key)}">Show all ${rows.length}</button>` : ''); };
+        if (repKind !== 'all') return capped(list, 'k:' + repKind);
         return Object.keys(REP_KINDS).map(k => {
           const rows = list.filter(r => r.kind === k);
           if (!rows.length) return '';
@@ -4372,7 +4439,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
           const cur = REP_CUR[state.region] || (rows.find(r => r.currency) || {}).currency || '';
           return `<details class="rep-sec" data-kind="${k}" ${repClosed[k] && !repQuery ? '' : 'open'}>
             <summary data-act="repSecToggle" data-arg="${k}"><span>${REP_KINDS[k].ico} ${esc(REP_PLURAL[k] || REP_KINDS[k].lbl)} <span class="badge">${rows.length}</span></span>${money ? `<span class="rep-sec-sum">${esc(fmtMoney(money, cur))}</span>` : ''}<span class="chev" aria-hidden="true">›</span></summary>
-            <div class="rep-sec-body">${rows.map(repRowHtml).join('')}</div>
+            <div class="rep-sec-body">${capped(rows, 's:' + k)}</div>
           </details>`;
         }).join('');
       }
@@ -4387,7 +4454,8 @@ Several pages belong to one document. If something is unreadable, leave it empty
           ${kinds.map(k => `<button class="chip ${repKind === k ? 'active' : ''}" data-act="repKind" data-arg="${k}" aria-pressed="${repKind === k}">${REP_KINDS[k].ico} ${esc(REP_PLURAL[k] || REP_KINDS[k].lbl)}<span class="n">${counts[k]}</span></button>`).join('')}
         </div>`;
       }
-      function renderRepList() { const el = $('repList'); if (el) el.innerHTML = repListHtml(); }
+      const repMore = new Set();
+      function renderRepList() { const el = $('repList'); if (el) { el.innerHTML = repListHtml(); setupMarquees(el); } }
 
       function viewReports() {
         const n = state.reports.length, sp = repSpend(), todos = openTodos(), tips = repTips();
@@ -4410,7 +4478,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
             </div>` : ''}
           </div>
           ${Reader.running || Reader.count() ? `<div class="banner read-banner" role="status"><span aria-hidden="true">📖</span> <span id="readProg">${esc(Reader.note || (aiReady() ? `${Reader.count()} document${Reader.count() > 1 ? 's' : ''} waiting to be read by Gemini…` : `${Reader.count()} document${Reader.count() > 1 ? 's' : ''} will be read once you add your Gemini key in Settings.`))}</span></div>` : ''}
-          ${Watch.cardHtml()}
+          <div class="rep-watch">${Watch.cardHtml()}</div>
           ${n ? `<div class="card stack">
             <div class="row-between"><div class="sec-title">✅ Things to take care of</div>${todos.length ? `<span class="badge ${todos.some(x => x.d.cls === 'late') ? 'warn' : ''}">${todos.length} open</span>` : ''}</div>
             ${todos.length ? shown.map(({ r, t, d }) => `<label class="chk-row rep-todo">
@@ -4423,7 +4491,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
             ${repReviewErr ? `<div class="banner" role="status">⚠️ <span>${formatMd(repReviewErr)}</span></div>` : ''}
             <button class="btn btn-soft" data-act="repReview" ${repBusy ? 'disabled' : ''}>${repBusy === 'review' ? 'Reviewing your archive…' : state.reportsReview ? '✨ Refresh AI review' : '✨ Review my archive with AI'}</button>
           </div>
-          <div class="card stack">
+          <div class="card stack rep-log">
             <div class="row-between"><div class="sec-title">📒 Log</div><button class="btn btn-ghost" data-act="repCsv">⬇️ CSV</button></div>
             <div class="seg rep-filter" role="group" aria-label="Filter">
               ${[['all', 'All'], ['med', 'Medical'], ['money', 'Bills'], ['todo', 'To-do']].map(([v, l]) => `<button class="seg-btn ${repFilter === v ? 'active' : ''}" data-act="repFilter" data-arg="${v}" aria-pressed="${repFilter === v}">${l}</button>`).join('')}
@@ -4431,7 +4499,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
             ${repKindChips()}
             <input class="input" type="search" data-input="repSearch" value="${esc(repQuery)}" maxlength="80" placeholder="Search: thyroid, HbA1c, Apollo, November…" aria-label="Search the archive" />
             <div class="stack" id="repList" style="gap:8px">${repListHtml()}</div>
-            <div class="src">Ask questions about these in 💬 Chat, for example "What was my HbA1c in November?"</div>
+            <button class="btn btn-soft" data-act="setAiView" data-arg="chat">💬 Ask Gemini about your records</button>
           </div>` : `<div class="card stack"><div class="ai-empty">No documents yet. Start with your latest test report or hospital bill.<br/>Then ask things like "When was my last thyroid test?" in 💬 Chat.</div></div>`}
           <div class="src" style="text-align:center">AI summaries can be wrong and aren't medical advice. Always check the original report with your doctor.</div>
         </div>`;
@@ -4451,7 +4519,10 @@ Several pages belong to one document. If something is unreadable, leave it empty
       const aiChips = () => (state.reports.length ? REP_CHIPS.concat(AI_CHIPS) : AI_CHIPS);
       function viewAI() {
         const open = state.reports.reduce((n, r) => n + r.todos.filter(t => !t.done).length, 0);
-        return viewAIChat() + `<div id="reportsSec" class="reports-sec">` + viewReports() + `</div>`;
+        return viewAIChat();
+      }
+      function viewRecords() {
+        return `<div id="reportsSec">` + viewReports() + `</div>`;
       }
       function viewAIChat() {
         const mode = state.aiSettings.mode;
@@ -4479,18 +4550,20 @@ Several pages belong to one document. If something is unreadable, leave it empty
               ${n === 0 ? `<div class="ai-start">
                   <button type="button" class="big-mic ${vLive ? 'live' : ''}" data-act="voiceTap" aria-label="${micLbl}">${Voice.state === 'idle' ? '🎙️' : '⏹'}</button>
                   <div class="sec-title" style="font-size:1rem">${Voice.state === 'idle' ? 'Tap and just ask' : esc(micLbl)}</div>
-                  <div class="sec-sub">Or type below, or pick a question.${state.reports.length ? ' You can also ask about your saved reports and bills.' : ''}</div>
+                  <div class="sec-sub">Or type below, or pick a question.${state.reports.length ? ` Gemini also knows your ${state.reports.length} records.` : ''}</div>
                 </div>` :
-                state.aiChat.map((m, i) => m.role === 'user' ? `<div class="msg user">${esc(m.text)}</div>` : `
+                (n > 6 && !chatShowAll ? `<button class="btn btn-ghost chat-more" data-act="chatShowAll">Show ${n - 6} earlier message${n - 6 > 1 ? 's' : ''}</button>` : '') +
+                state.aiChat.map((m, i) => (n > 6 && !chatShowAll && i < n - 6) ? '' : m.role === 'user' ? `<div class="msg user">${esc(m.text)}</div>` : `
                   <div class="msg ai stack" style="gap:6px;${m.err ? 'border:1px solid var(--red-text)' : ''}">
-                    <div>${formatMd(m.text)}</div>
+                    <div class="md">${formatMd(m.text)}</div>
+                    ${m.err ? '' : factsHtml(m.facts)}
                     ${m.err ? (i === n - 1 ? `<div class="row-wrap" style="gap:6px"><button class="btn btn-soft" data-act="retryAi">↻ Try again</button><button class="btn btn-soft" data-act="openModal" data-arg="settings">⚙️ Settings</button></div>` : '') : `<div class="row-between" style="border-top:1px solid var(--border);padding-top:6px;flex-wrap:wrap;gap:6px">
                       <span class="badge">${esc(m.model || 'gemini')}</span>
                       <span style="display:flex;gap:10px;flex-wrap:wrap">${Voice.canSpeak() ? `<button class="tip-btn" style="margin:0" data-act="readAi" data-arg="${i}">🔊 Read aloud</button>` : ''}<button class="tip-btn" style="margin:0" data-act="saveQFromAi" data-arg="${i}">+ Doctor Questions</button></span></div>`}
                   </div>`).join('')}
-              ${aiBusy ? `<div class="msg ai" id="aiThinking">${aiPartial ? formatMd(aiPartial) : 'Thinking…'}</div>` : ''}
+              ${aiBusy ? `<div class="msg ai md" id="aiThinking">${aiPartial ? formatMd(aiPartial) : '<span class="typing" aria-label="Thinking"><i></i><i></i><i></i></span>'}</div>` : ''}
             </div>
-            <div class="voice-status" id="voiceStatus" role="status">${Voice.state !== 'idle' || n ? Voice.statusText() : ''}</div>
+            <div class="voice-status" id="voiceStatus" role="status">${Voice.state !== 'idle' ? Voice.statusText() : ''}</div>
             <div class="ai-dock">
             ${follow.length ? `<div class="follow" aria-label="Suggested replies">${follow.map((f, i) => `<button class="chip" data-act="useFollow" data-arg="${i}">${esc(f)}</button>`).join('')}</div>`
               : n === 0 ? `<div class="h-scroll">${aiChips().map((c, i) => `<button class="chip" data-act="useChip" data-arg="${i}">${esc(c)}</button>`).join('')}</div>` : ''}
@@ -4518,10 +4591,20 @@ Several pages belong to one document. If something is unreadable, leave it empty
       });
 
       function formatMd(t) {
-        return esc(t)
-          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-          .replace(/^\s*[-*•]\s+/gm, '• ')
-          .replace(/\n/g, '<br/>');
+        const inline = x => x.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
+        let out = '', list = '';
+        const close = () => { if (list) { out += `</${list}>`; list = ''; } };
+        esc(t).split('\n').forEach(line => {
+          let m;
+          if ((m = /^\s*[-*•]\s+(.*)$/.exec(line))) { if (list !== 'ul') { close(); out += '<ul class="md-ul">'; list = 'ul'; } out += `<li>${inline(m[1])}</li>`; return; }
+          if ((m = /^\s*(\d{1,2})[.)]\s+(.*)$/.exec(line))) { if (list !== 'ol') { close(); out += '<ol class="md-ol">'; list = 'ol'; } out += `<li>${inline(m[2])}</li>`; return; }
+          close();
+          if ((m = /^\s*#{1,4}\s+(.*)$/.exec(line))) { out += `<div class="md-h">${inline(m[1])}</div>`; return; }
+          if (!line.trim()) { out += '<div class="md-gap"></div>'; return; }
+          out += `<div class="md-p">${inline(line)}</div>`;
+        });
+        close();
+        return out.replace(/^(<div class="md-gap"><\/div>)+|(<div class="md-gap"><\/div>)+$/g, '');
       }
 
       function aiError(kind, detail) { const e = new Error(kind); e.kind = kind; e.detail = detail || ''; return e; }
@@ -4534,6 +4617,52 @@ Several pages belong to one document. If something is unreadable, leave it empty
         } catch (e) { return ''; }
       }
       // Streams the answer (first words show in ~1-2 s) and gives up only if Gemini stays silent.
+
+      // ---- Verified values: looked up from what Gemini read in each document, never generated ----
+      const TEST_SYN = [
+        ['Haemoglobin', /\b(hb|hgb|haemoglobin|hemoglobin)\b/i, /mean|corpuscular|\bmch|a1c|glyc|a2|\bhbf|\bf\b|fetal|variant|fraction|electro|\ba0\b|\ba\b|\bs\b|\bc\b|\bd\b|\be\b|window|peak|retention/i],
+        ['HbA1c', /\b(hba1c|a1c|glycated|glycosylated)\b/i, null],
+        ['TSH', /\b(tsh|thyroid)\b/i, null],
+        ['Free T4', /\b(t4|ft4|thyroxine)\b/i, null],
+        ['Glucose', /\b(glucose|sugar|fbs|ppbs|rbs|gtt|ogtt)\b/i, null],
+        ['Platelets', /\b(platelets?|plt)\b/i, null],
+        ['Ferritin', /\bferritin\b/i, null],
+        ['Iron', /\b(serum iron|iron)\b/i, /ferritin|tibc|binding/i],
+        ['Vitamin D', /\b(vit(amin)?\.?\s?d3?|25[- ]?oh)\b/i, null],
+        ['Vitamin B12', /\b(b12|cobalamin)\b/i, null],
+        ['WBC', /\b(wbc|white blood|tlc|leucocyte|leukocyte)\b/i, /differential|%/i],
+        ['Calcium', /\bcalcium\b/i, null],
+        ['Creatinine', /\bcreatinine\b/i, null],
+        ['Bilirubin', /\bbilirubin\b/i, null],
+        ['Urine protein', /\b(urine protein|albumin|proteinuria)\b/i, null],
+        ['Blood pressure', /\b(bp|blood pressure)\b/i, null]
+      ];
+      function factsFor(q) {
+        const keys = TEST_SYN.filter(([, re]) => re.test(q));
+        if (!keys.length) return [];
+        const out = [], seen = new Set();
+        state.reports.forEach(r => r.tests.forEach(t => {
+          for (const [label, re, not] of keys) {
+            const nm = t.name || '';
+            if (!re.test(nm) || (not && not.test(nm)) || (label === 'Haemoglobin' && /%/.test(t.unit || ''))) continue;
+            if (!t.value) continue;
+            const k = (r.date || '') + '|' + label + '|' + t.value;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            out.push({ rid: r.id, date: r.date || '', label, name: nm, value: t.value, unit: t.unit || '', range: t.range || '', flag: t.flag || '', title: r.title });
+          }
+        }));
+        return out.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')).slice(-40);
+      }
+      function factsHtml(f) {
+        if (!f || !f.length) return '';
+        return `<div class="facts"><div class="facts-h">📋 From your reports <span class="src">(exact values, tap to open)</span></div>
+          ${f.map(x => `<button class="fact" data-act="repDoc" data-arg="${esc(x.rid)}"><span class="fact-d">${esc(x.date ? fmtDay(x.date) : 'No date')}</span><span class="fact-v">${esc(x.label === x.name ? x.name : x.name)} <b>${esc(x.value)}${x.unit ? ' ' + esc(x.unit) : ''}</b>${x.flag ? ` <span class="badge warn">${esc(x.flag)}</span>` : ''}</span><span class="fact-o" aria-hidden="true">›</span></button>`).join('')}
+        </div>`;
+      }
+      let aiFactsNext = [];
+      let pendingDriveOpen = '', modalReturn = '';
+      let chatShowAll = false;
       async function callGemini(question, onChunk) {
         if (navigator.onLine === false) throw aiError('offline');
         const key = String(state.aiSettings.apiKey || '').trim();
@@ -4548,9 +4677,11 @@ Several pages belong to one document. If something is unreadable, leave it empty
         const sys = `You are a calm, concise newborn and postpartum educator. ${contextLine()} Align with ${reg.authority} and WHO guidance. Use short bullet points. Don't diagnose or give medicine doses. Be non-judgmental about breastfeeding and formula. If anything sounds like an emergency red flag (e.g. fever of 38°C or higher in a baby under 3 months, breathing trouble, blue lips, unresponsiveness, heavy bleeding, thoughts of self-harm), say clearly to call ${reg.emergency[0].num} or go to the nearest emergency department now.${voiceHint}${isEasy() ? ' The parent is tired: answer in under 80 words with simple everyday words, the most important point first.' : ''} After the answer, add one last line that starts with "FOLLOWUPS:" and then 3 short follow-up questions the parent might ask next (each under 8 words), separated by " | ".`;
         const history = state.aiChat.filter(m => !m.err).slice(-8).map(m => ({ role: m.role === 'ai' ? 'model' : 'user', parts: [{ text: m.text }] }));
         if (!history.length || history[history.length - 1].role !== 'user') history.push({ role: 'user', parts: [{ text: question }] });
-        const arch = state.reports.length ? repContextForAI(16000) : '';
+        const arch = state.reports.length ? repContextForAI(90000) : '';
+        const facts = aiFactsNext || [];
+        const factBlock = facts.length ? `\n\nVERIFIED RESULTS for this question, copied exactly from the user's documents and sorted oldest to newest:\n${facts.map(x => `- ${x.date || 'undated'}: ${x.name} = ${x.value}${x.unit ? ' ' + x.unit : ''}${x.range ? ' (ref ' + x.range + ')' : ''}${x.flag ? ' [' + x.flag + ']' : ''} — "${x.title}"`).join('\n')}\nUse ONLY these numbers and dates for this test. Do not add, round, average or estimate any other value. The app shows this exact table under your answer, so just describe the trend in 2 to 4 short bullets.` : '';
         const sysFull = arch ? sys + `\n\nThe user's own saved reports archive (today is ${ymd(todayParts().t)}). These values were read from the documents themselves, so answer directly from them: give the actual numbers with units and dates, and describe the trend over time when asked (for example "Hb went from 10.8 g/dL on 20 Apr to 11.6 g/dL on 8 Jun"). Never tell the user to open, check or refer to the files themselves. If several tests match, list them by date. If it isn't in the archive, say so plainly and don't guess.${Reader.count() ? ` ${Reader.count()} documents are still being read in the background; if the answer may be in them, say so and suggest asking again in a few minutes.` : ''} Don't diagnose; suggest discussing out-of-range values with their doctor.\n${arch}` : sys;
-        const payload = JSON.stringify({ contents: history, systemInstruction: { parts: [{ text: sysFull }] }, generationConfig: { temperature: 0.6, maxOutputTokens: deep ? 2048 : 900 } });
+        const payload = JSON.stringify({ contents: history, systemInstruction: { parts: [{ text: sysFull + factBlock + (arch ? '\n\nStrict rule: every number you mention about the user must appear word for word in the archive above. If it does not, say you could not find it.' : '') }] }, generationConfig: { temperature: arch ? 0.2 : 0.6, maxOutputTokens: deep ? 2048 : 900 } });
         const FIRST_MS = deep ? 45000 : 20000, IDLE_MS = 20000;
 
         let lastErr = aiError('unknown');
@@ -4847,6 +4978,17 @@ Several pages belong to one document. If something is unreadable, leave it empty
             <div class="src">Your browser blocked automatic copying. Press and hold, or use Ctrl/Cmd + C, to copy:</div>
             <textarea id="manualCopy" class="input" readonly style="min-height:160px">${esc(txt)}</textarea>`];
         },
+        driveAcct() {
+          const native = !!(FWp && FWp.chooseAccount);
+          return ['☁️ Google account for Drive', `
+            <div class="sec-sub">Which Google account has your reports folder? Drive opens your files with it, without asking every time.</div>
+            ${native ? '<button class="btn btn-primary" data-act="pickDriveAcct">Choose an account on this phone</button>' : ''}
+            <label class="field-lbl" for="acctEmail">Account email</label>
+            <input id="acctEmail" class="input" type="email" autocomplete="email" maxlength="254" placeholder="you@gmail.com" value="${esc(state.driveAccount)}" />
+            <label class="chk-row"><input type="checkbox" id="acctDefault" checked /> <span><strong>Use this as default</strong><br/><span class="src">Change it any time in Settings.</span></span></label>
+            <button class="btn btn-primary" data-act="useDriveAcct">${pendingDriveOpen ? 'Open the file' : 'Save'}</button>
+            <div class="src">Most files open straight from the copy saved on this phone, so this is only needed when that copy is missing.</div>`];
+        },
         settings() {
           const k = state.aiSettings.apiKey;
           const isFile = location.protocol === 'file:';
@@ -4873,6 +5015,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
             <div class="callout stack" style="gap:8px">
               <div style="font-weight:700">🤖 Ask AI (Google Gemini)</div>
               <div class="src">Models update themselves: the app picks Google's newest Gemini models for your key${ms.checked ? ` (now ${esc(ms.fast)} for quick answers, ${esc(ms.deep)} for detailed)` : ''}.</div>
+              <div class="row-between" style="gap:8px;flex-wrap:wrap"><span><strong>Google account for Drive files</strong><br/><span class="src">${state.driveAccount ? esc(state.driveAccount) : 'Not set: you\'ll be asked once'}</span></span><button class="btn btn-soft" data-act="changeDriveAcct">${state.driveAccount ? 'Change' : 'Set'}</button></div>
               <details class="adv"><summary>Advanced: pin a model</summary>
                 <label class="field-lbl" for="sModel">Custom model ID (optional)</label>
                 <input id="sModel" class="input" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Blank = newest automatically" value="${esc(state.aiSettings.customModelId)}" />
@@ -5035,7 +5178,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
             draft.err = aiErrorText(err);
           } finally {
             repBusy = '';
-            if (state.tab === 'ai') renderView();
+            if (state.tab === 'records') renderView();
           }
           if (repDraft === draft) openModal('reportForm', 'new');
         },
@@ -5090,7 +5233,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
           t.done = !t.done;
           save();
           if (modalType === 'report') showRep(rid);
-          if (state.tab === 'ai') { const y = window.scrollY; renderView(); window.scrollTo(0, y); }
+          if (state.tab === 'records') { const y = window.scrollY; renderView(); window.scrollTo(0, y); }
           if (t.done) toast('Marked done');
         },
         repAddTodo(form) {
@@ -5122,7 +5265,20 @@ Several pages belong to one document. If something is unreadable, leave it empty
         async repDoc(id) {
           const r = state.reports.find(x => x.id === id);
           if (!r) return;
-          if (r.src === 'drive' && r.srcId) return openExternal(driveLink(r.srcId));
+          const files = await RepFiles.get(r.id);
+          if (files.length) {
+            const f = files[0];
+            const ext = f.type === 'application/pdf' ? '.pdf' : f.type === 'image/png' ? '.png' : '.jpg';
+            const name = ((r.title || 'document').replace(/[^\w\- ]+/g, '').trim().slice(0, 60) || 'document') + ext;
+            if (FWp && FWp.openData) {
+              try { await FWp.openData({ data: await blobToB64(f.blob), type: f.type, name }); return; } catch (e) { if (!(r.src === 'drive' && r.srcId)) return toast('No app on this phone can open this file'); }
+            } else if (!(r.src === 'drive' && r.srcId)) return ACTIONS.repOpenFile(r.id + '|0');
+            else { const url = URL.createObjectURL(f.blob); let w = null; try { w = window.open(url, '_blank', 'noopener'); } catch (e) {} setTimeout(() => URL.revokeObjectURL(url), 60000); if (w) return; }
+          }
+          if (r.src === 'drive' && r.srcId) {
+            if (!state.driveAccount) { pendingDriveOpen = r.srcId; return openModal('driveAcct'); }
+            return openExternal(driveLink(r.srcId) + '?authuser=' + encodeURIComponent(state.driveAccount));
+          }
           if (r.src === 'phone' && r.srcId && FWp && FWp.open) {
             try { await FWp.open({ id: r.srcId, type: (await RepFiles.get(r.id)).map(f => f.type)[0] || 'application/pdf' }); return; } catch (e) {}
           }
@@ -5142,7 +5298,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
         repAsk(id) {
           const r = state.reports.find(x => x.id === id); if (!r) return;
           closeModal();
-          state.aiView = 'chat'; save(); renderView(); scrollTopNow();
+          state.tab = 'ai'; state.aiView = 'chat'; save(); rerender(); scrollTopNow();
           const inp = $('aiInp');
           if (inp) { inp.value = `About my ${r.title}${r.date ? ' from ' + fmtDay(r.date) : ''}: what do these results mean, and what should I ask the doctor?`; inp.focus({ preventScroll: true }); }
         },
@@ -5165,7 +5321,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
             repReviewErr = aiErrorText(err);
           } finally {
             repBusy = ''; save();
-            if (state.tab === 'ai') renderView();
+            if (state.tab === 'records') renderView();
           }
         },
         repCsv() {
@@ -5177,7 +5333,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
           catch (e) { toast('Download is blocked here. Open the app in Chrome or Safari'); }
         },
         setTab(id) {
-          if (!NAV.some(n => n.id === id)) return;
+          if (!NAV.some(n => n.id === id) && id !== 'listen') return;
           if (state.tab === id) { state.homePhase = null; state.careTopic = null; }
           state.tab = id;
           save(); rerender(); scrollTopNow();
@@ -5391,6 +5547,21 @@ Several pages belong to one document. If something is unreadable, leave it empty
           if (podState === 'playing' && podEngine === 'claude') playLine();
           toast('Voice updated');
         },
+        careListen(id) {
+          const ch = CARE_AUDIO[id];
+          if (ch !== undefined) {
+            if (careSpeaking) { try { Voice.end(); } catch (e) {} careSpeaking = ''; }
+            const playingThis = state.podcast.ch === ch && (podState === 'playing' || podState === 'loading');
+            if (playingThis) pausePod();
+            else { state.podcast.ch = ch; state.podcast.line = 0; saveSoon(); playLine(); }
+            setTimeout(() => renderView(), 50);
+            return;
+          }
+          if (podState === 'playing' || podState === 'loading') pausePod();
+          if (careSpeaking === id) { careSpeaking = ''; try { Voice.end(); } catch (e) {} renderView(); return; }
+          careSpeaking = id; renderView();
+          Promise.resolve(Voice.speakOnce(careText(id))).finally(() => { if (careSpeaking === id) { careSpeaking = ''; if (state.tab === 'care') renderView(); } });
+        },
         togglePod() { if (podState === 'playing' || podState === 'loading') pausePod(); else playLine(); },
         stopPod() { stopPod(); },
         setPodCh(i) {
@@ -5420,7 +5591,8 @@ Several pages belong to one document. If something is unreadable, leave it empty
         },
         // AI
         setAiMode(m) { state.aiSettings.mode = oneOf(m, ['fast', 'deep'], 'fast'); save(); renderView(); },
-        clearAi() { state.aiChat = []; save(); renderView(); toast('Chat cleared'); },
+        clearAi() {
+          chatShowAll = false; state.aiChat = []; save(); renderView(); toast('Chat cleared'); },
         useChip(i) { const t = aiChips()[parseInt(i, 10)]; const inp = $('aiInp'); if (inp && t) { inp.value = t; inp.focus({ preventScroll: true }); } },
         handoffGemini() {
           const inp = $('aiInp');
@@ -5447,27 +5619,34 @@ Several pages belong to one document. If something is unreadable, leave it empty
             if (prev && prev.role === 'user' && prev.text === q) state.aiChat.pop();
           }
           state.aiChat.push({ role: 'user', text: q });
+          const prevQ = (state.aiChat.slice(0, -1).filter(m => m.role === 'user').slice(-1)[0] || {}).text || '';
+          aiFactsNext = factsFor(q);
+          if (!aiFactsNext.length && /^(tell me more|explain it more simply|why|and|what about|how about|is (that|this|it))/i.test(q)) aiFactsNext = factsFor(prevQ);
           aiBusy = true; aiPartial = ''; save(); renderView();
+          setTimeout(() => { const us = document.querySelectorAll('#chatBox .msg.user'); const u = us[us.length - 1]; if (u) { u.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, 30);
           let answer = null;
           try {
             const res = await callGemini(q, t => {
               t = splitFollowups(t).text;
               aiPartial = t;
               const el = $('aiThinking');
-              if (el) { el.innerHTML = formatMd(t); const box = $('chatBox'); if (box) box.scrollTop = box.scrollHeight; }
+              if (el) el.innerHTML = formatMd(t);
             });
             const sp = splitFollowups(res.text);
             answer = sp.text.slice(0, 8000);
-            state.aiChat.push({ role: 'ai', text: answer, model: res.model, f: sp.f });
+            state.aiChat.push({ role: 'ai', text: answer, model: res.model, f: sp.f, facts: aiFactsNext.slice(0, 40).map(x => ({ rid: x.rid, date: x.date, label: x.label, name: x.name, value: x.value, unit: x.unit, flag: x.flag })) });
           } catch (err) {
             state.aiChat.push({ role: 'ai', text: aiErrorText(err), model: 'error', err: true });
           } finally {
             state.aiChat = state.aiChat.slice(-40);
             aiBusy = false; aiPartial = ''; save();
-            if (state.tab === 'ai') { renderView(); const box = $('chatBox'); if (box) box.scrollTop = box.scrollHeight; }
+            aiFactsNext = [];
+            if (state.tab === 'ai') renderView();
           }
           Voice.afterAnswer(answer);
         },
+        repMore(k) { repMore.add(String(k || '')); renderRepList(); },
+        chatShowAll() { chatShowAll = true; renderView(); },
         useFollow(i) {
           const last = state.aiChat[state.aiChat.length - 1];
           if (!last || last.role !== 'ai') return;
@@ -5478,12 +5657,28 @@ Several pages belong to one document. If something is unreadable, leave it empty
         toggleEasy() { setEasy(!isEasy()); renderView(); toast(isEasy() ? 'Easy mode on: bigger text, fewer details' : 'Easy mode off'); },
         setEasyFromSettings(v, el) { setEasy(!!(el && el.checked)); toast(isEasy() ? 'Easy mode on' : 'Easy mode off'); },
         easyVoice() { state.tab = 'ai'; state.aiView = 'chat'; save(); rerender(); scrollTopNow(); setTimeout(() => Voice.tap(), 50); },
-        easyReport() { state.tab = 'ai'; save(); rerender(); const f = $('repFile'); if (f) f.click(); },
-        easyReports() { state.tab = 'ai'; save(); rerender(); setTimeout(() => { const el = $('reportsSec'); if (el) el.scrollIntoView({ block: 'start' }); }, 60); },
-        setAiView(v) { state.tab = 'ai'; save(); renderView(); if (v === 'reports') setTimeout(() => { const el = $('reportsSec'); if (el) el.scrollIntoView({ block: 'start' }); }, 60); else scrollTopNow(); },
+        easyReport() { state.tab = 'records'; save(); rerender(); scrollTopNow(); const f = $('repFile'); if (f) f.click(); },
+        easyReports() { state.tab = 'records'; save(); rerender(); scrollTopNow(); },
+        setAiView(v) { state.tab = v === 'reports' ? 'records' : 'ai'; save(); rerender(); scrollTopNow(); },
         easyShop() { ACTIONS.openShopFilter('buy'); },
         easyContext() { openModal('context'); },
         easyBag() { state.tab = 'care'; state.careTopic = CARE_TOPICS.some(t => t.id === 'bag') ? 'bag' : null; save(); rerender(); scrollTopNow(); },
+        async pickDriveAcct() {
+          if (FWp && FWp.chooseAccount) {
+            try { const r = await FWp.chooseAccount(); if (r && r.name) { const inp = $('acctEmail'); if (inp) inp.value = r.name; } } catch (e) {}
+          }
+        },
+        useDriveAcct() {
+          const inp = $('acctEmail'), def = $('acctDefault');
+          const v = String(inp ? inp.value : '').trim();
+          if (!/^[^\s@]{1,64}@[^\s@]{1,190}$/.test(v)) { toast('Pick or type the Google account email'); return; }
+          if (!def || def.checked) { state.driveAccount = v; save(); }
+          const id = pendingDriveOpen; pendingDriveOpen = '';
+          closeModal();
+          if (id) openExternal(driveLink(id) + '?authuser=' + encodeURIComponent(v));
+          else if (modalReturn === 'settings') openModal('settings');
+        },
+        changeDriveAcct() { pendingDriveOpen = ''; modalReturn = 'settings'; openModal('driveAcct'); },
         retryAi() {
           const lastUser = state.aiChat.slice().reverse().find(m => m.role === 'user');
           if (lastUser) return ACTIONS.sendAi(lastUser.text);

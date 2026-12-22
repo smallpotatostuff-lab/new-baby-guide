@@ -2297,7 +2297,8 @@
           folder: str(r.folder, 120),
           pend: typeof r.pend === 'boolean' ? r.pend : (!str(r.model, 60) && /Added automatically from /.test(String(r.notes || ''))),
           tries: intIn(r.tries, 0, 9, 0),
-          g: r.g === true
+          g: r.g === true,
+          rv: intIn(r.rv, 0, 9, 0)
         };
       }
 
@@ -3810,7 +3811,7 @@
           const id = uid('rp_').replace(/[^A-Za-z0-9_]/g, '').slice(0, 33);
           const rec = sanitizeReport({
             id, title: b.title || it.name.replace(/\.[A-Za-z0-9]{2,5}$/, '').replace(/[_]+/g, ' ').trim() || 'Imported document',
-            kind: b.kind || guessKind(it.name, it.folder) || 'other', date: b.date || day, who: b.who || 'mother', provider: b.provider || '',
+            kind: b.kind || guessKind(it.name, it.folder) || 'other', date: guessDate(it.name) || b.date || day, rv: ai ? 2 : 0, who: b.who || 'mother', provider: b.provider || '',
             amount: b.amount == null ? null : b.amount, currency: b.currency || '', ins: 'na',
             summary: b.summary || '', notes: 'Added automatically from ' + SRC[src].label() + ' (' + it.name + ').' + (ai ? '' : ' Tap Edit to fill in the details.'),
             tests: b.tests || [], todos: b.todos || [], files: prep.files.length, model: b.model || '', created: Date.now(),
@@ -4061,7 +4062,9 @@
       // Apply what Gemini read to a record (keeps the link, the files and anything the user ticked).
       function applyRead(r, o) {
         r.kind = o.kind || r.kind; r.title = o.title || r.title;
-        if (o.date) r.date = o.date;
+        const fnDate = guessDate(r.srcName || '');
+        if (fnDate) r.date = fnDate; else if (o.date) r.date = o.date;
+        r.rv = 2;
         r.who = o.who || r.who; r.provider = o.provider || r.provider;
         if (o.amount != null) { r.amount = o.amount; r.currency = o.currency || r.currency; }
         r.summary = o.summary || r.summary; r.tests = o.tests && o.tests.length ? o.tests : r.tests;
@@ -4120,6 +4123,9 @@
       // One-time tidy-up of documents that were added before they could be read: fix the type and date from the file name.
       function fixUnreadGuesses() {
         let changed = false;
+        state.reports.forEach(r => {
+          if (r.srcName && r.model && !r.pend && r.rv < 2) { r.pend = true; r.tries = 0; changed = true; }
+        });
         state.reports.forEach(r => {
           if (!r.pend || r.g) return;
           const name = r.srcName || r.title;
@@ -4258,7 +4264,7 @@ Return ONLY one JSON object:
 {"kind": one of ${JSON.stringify(Object.keys(REP_KINDS))},
  (kind guide: "bill" = an invoice or bill to pay, even when it is for a scan or a test; "receipt" = pharmacy or shop receipt; "report" = lab or blood/urine test results; "scan" = ultrasound or imaging report; "prescription" = medicines or advice written by a doctor; "discharge" = hospital discharge summary; "vaccine" = vaccination record; "insurance" = policy or claim papers)
  "title": short name, e.g. "Thyroid profile (TSH, T3, T4)", "HbA1c test", "Delivery bill",
- "date": "YYYY-MM-DD" printed on the document: sample collection or report date for tests, scan date, visit date, or bill date ("" if not visible; never today's date unless printed),
+ "date": "YYYY-MM-DD" printed on the document: sample collection or report date for tests, scan date, visit date, or bill date ("" if not visible; never today's date unless printed). ${state.region === 'us' ? 'US documents usually write dates month first (MM/DD/YYYY).' : 'Documents from this region write dates DAY FIRST: 07/01/2026 means 7 January 2026, and 05-06-26 means 5 June 2026. Month names (07-Jan-2026) are unambiguous; use them when present.'} Prefer the sample collection date for lab tests. Ignore print, upload or software dates.
  "who": "mother", "baby" or "family" (patient on the document),
  "provider": lab, hospital, doctor or shop name,
  "amount": total payable as a number, or null,
@@ -4660,6 +4666,17 @@ Several pages belong to one document. If something is unreadable, leave it empty
           ${f.map(x => `<button class="fact" data-act="repDoc" data-arg="${esc(x.rid)}"><span class="fact-d">${esc(x.date ? fmtDay(x.date) : 'No date')}</span><span class="fact-v">${esc(x.label === x.name ? x.name : x.name)} <b>${esc(x.value)}${x.unit ? ' ' + esc(x.unit) : ''}</b>${x.flag ? ` <span class="badge warn">${esc(x.flag)}</span>` : ''}</span><span class="fact-o" aria-hidden="true">›</span></button>`).join('')}
         </div>`;
       }
+      function archSummary() {
+        const all = state.reports, pend = all.filter(r => r.pend).length;
+        const kinds = {};
+        all.forEach(r => { (kinds[r.kind] = kinds[r.kind] || []).push(r); });
+        const lines = Object.keys(kinds).map(k => {
+          const d = kinds[k].map(r => r.date).filter(Boolean).sort();
+          const first = kinds[k].filter(r => r.date === d[0])[0], last = kinds[k].filter(r => r.date === d[d.length - 1])[0];
+          return `${REP_PLURAL[k] || k}: ${kinds[k].length}` + (d.length ? ` (earliest ${d[0]} "${first.title}", latest ${d[d.length - 1]} "${last.title}"${d.length < kinds[k].length ? `, ${kinds[k].length - d.length} undated` : ''})` : ' (no dates)');
+        });
+        return `ARCHIVE SUMMARY (computed by the app, exact): ${all.length} documents in total; ${all.length - pend} read by Gemini${pend ? `, ${pend} still being read in the background` : ', all read'}.\n${lines.join('\n')}\nUse this summary for questions about how many documents there are, whether they have been read, and which came first or last. Each entry below is one document, newest first.`;
+      }
       let aiFactsNext = [];
       let pendingDriveOpen = '', modalReturn = '';
       let chatShowAll = false;
@@ -4674,10 +4691,10 @@ Several pages belong to one document. If something is unreadable, leave it empty
         const models = custom ? [custom].concat(base.filter(m => m !== custom)) : base.slice();
         const reg = getReg();
         const voiceHint = Voice.replying() ? ' The answer will be read aloud to a tired parent: keep it under 120 words, plain sentences, no tables.' : '';
-        const sys = `You are a calm, concise newborn and postpartum educator. ${contextLine()} Align with ${reg.authority} and WHO guidance. Use short bullet points. Don't diagnose or give medicine doses. Be non-judgmental about breastfeeding and formula. If anything sounds like an emergency red flag (e.g. fever of 38°C or higher in a baby under 3 months, breathing trouble, blue lips, unresponsiveness, heavy bleeding, thoughts of self-harm), say clearly to call ${reg.emergency[0].num} or go to the nearest emergency department now.${voiceHint}${isEasy() ? ' The parent is tired: answer in under 80 words with simple everyday words, the most important point first.' : ''} After the answer, add one last line that starts with "FOLLOWUPS:" and then 3 short follow-up questions the parent might ask next (each under 8 words), separated by " | ".`;
+        const sys = `You are a calm, concise newborn and postpartum educator. ${contextLine()} Align with ${reg.authority} and WHO guidance. Use short bullet points. Don't diagnose or give medicine doses. Be non-judgmental about breastfeeding and formula. Only if the user's own message describes worrying symptoms, and never for questions about their records, results, bills or the app: if it sounds like an emergency red flag (e.g. fever of 38°C or higher in a baby under 3 months, breathing trouble, blue lips, unresponsiveness, heavy bleeding, thoughts of self-harm), say clearly to call ${reg.emergency[0].num} or go to the nearest emergency department now.${voiceHint}${isEasy() ? ' The parent is tired: answer in under 80 words with simple everyday words, the most important point first.' : ''} After the answer, add one last line that starts with "FOLLOWUPS:" and then 3 short follow-up questions the parent might ask next (each under 8 words), separated by " | ".`;
         const history = state.aiChat.filter(m => !m.err).slice(-8).map(m => ({ role: m.role === 'ai' ? 'model' : 'user', parts: [{ text: m.text }] }));
         if (!history.length || history[history.length - 1].role !== 'user') history.push({ role: 'user', parts: [{ text: question }] });
-        const arch = state.reports.length ? repContextForAI(90000) : '';
+        const arch = state.reports.length ? archSummary() + '\n' + repContextForAI(90000) : '';
         const facts = aiFactsNext || [];
         const factBlock = facts.length ? `\n\nVERIFIED RESULTS for this question, copied exactly from the user's documents and sorted oldest to newest:\n${facts.map(x => `- ${x.date || 'undated'}: ${x.name} = ${x.value}${x.unit ? ' ' + x.unit : ''}${x.range ? ' (ref ' + x.range + ')' : ''}${x.flag ? ' [' + x.flag + ']' : ''} — "${x.title}"`).join('\n')}\nUse ONLY these numbers and dates for this test. Do not add, round, average or estimate any other value. The app shows this exact table under your answer, so just describe the trend in 2 to 4 short bullets.` : '';
         const sysFull = arch ? sys + `\n\nThe user's own saved reports archive (today is ${ymd(todayParts().t)}). These values were read from the documents themselves, so answer directly from them: give the actual numbers with units and dates, and describe the trend over time when asked (for example "Hb went from 10.8 g/dL on 20 Apr to 11.6 g/dL on 8 Jun"). Never tell the user to open, check or refer to the files themselves. If several tests match, list them by date. If it isn't in the archive, say so plainly and don't guess.${Reader.count() ? ` ${Reader.count()} documents are still being read in the background; if the answer may be in them, say so and suggest asking again in a few minutes.` : ''} Don't diagnose; suggest discussing out-of-range values with their doctor.\n${arch}` : sys;

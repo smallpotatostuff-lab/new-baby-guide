@@ -1,7 +1,10 @@
 package com.smallpotatostuff.newbaby;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
@@ -70,7 +73,7 @@ public class FolderWatchPlugin extends Plugin {
                     return;
                 }
                 JSArray files = new JSArray();
-                addFiles(dir, files, 0);
+                addFiles(dir, files, 0, "");
                 JSObject ret = new JSObject();
                 ret.put("name", dir.getName() != null ? dir.getName() : "Folder");
                 ret.put("files", files);
@@ -83,11 +86,11 @@ public class FolderWatchPlugin extends Plugin {
         });
     }
 
-    private void addFiles(DocumentFile dir, JSArray out, int depth) {
+    private void addFiles(DocumentFile dir, JSArray out, int depth, String folder) {
         DocumentFile[] items = dir.listFiles();
         for (DocumentFile f : items) {
             if (f.isDirectory()) {
-                if (depth < 1) addFiles(f, out, depth + 1); // one level of sub-folders
+                if (depth < 1) addFiles(f, out, depth + 1, f.getName() != null ? f.getName() : ""); // one level of sub-folders
                 continue;
             }
             String type = f.getType() != null ? f.getType() : "";
@@ -100,6 +103,7 @@ public class FolderWatchPlugin extends Plugin {
             o.put("type", pdf ? "application/pdf" : type);
             o.put("size", f.length());
             o.put("modified", f.lastModified());
+            o.put("folder", folder);
             out.put(o);
         }
     }
@@ -150,5 +154,52 @@ public class FolderWatchPlugin extends Plugin {
         } catch (Exception ignored) {
         }
         call.resolve();
+    }
+
+    /** Opens one file from the watched folder in the phone's own viewer (PDF reader, Gallery, Drive). */
+    @PluginMethod
+    public void open(PluginCall call) {
+        String id = call.getString("id");
+        String type = call.getString("type", "*/*");
+        if (id == null) {
+            call.reject("no-id");
+            return;
+        }
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(Uri.parse(id), type);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("no-viewer");
+        } catch (Exception e) {
+            call.reject("open-failed: " + e.getMessage());
+        }
+    }
+
+    private SharedPreferences prefs() {
+        return getContext().getSharedPreferences("newbaby_keep", Context.MODE_PRIVATE);
+    }
+
+    /** Small settings mirror (Gemini key, folder links) that survives WebView storage being cleared. */
+    @PluginMethod
+    public void keep(PluginCall call) {
+        String key = call.getString("key");
+        String value = call.getString("value");
+        if (key == null) {
+            call.reject("no-key");
+            return;
+        }
+        prefs().edit().putString(key, value == null ? "" : value).apply();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void recall(PluginCall call) {
+        String key = call.getString("key");
+        JSObject ret = new JSObject();
+        ret.put("value", key == null ? "" : prefs().getString(key, ""));
+        call.resolve(ret);
     }
 }

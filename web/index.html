@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#3452E1" id="themeMeta" />
+  <meta name="theme-color" content="#46746E" id="themeMeta" />
   <meta name="color-scheme" content="light dark" />
   <meta name="description" content="A free, offline-friendly guide for expecting parents: shopping checklist, newborn care, vaccines, postpartum recovery and SOS emergency signs. Educational only." />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -1409,6 +1409,45 @@
     html[data-easy="1"] .hero-sub, html[data-easy="1"] .prep, html[data-easy="1"] .rep-tips,
     html[data-easy="1"] .page-head .sec-sub, html[data-easy="1"] .rep-wrap > .card > .src,
     html[data-easy="1"] .watch-sub, html[data-easy="1"] .voice-status:empty, html[data-easy="1"] .item-meta .badge { display: none !important; }
+
+    /* ==================== Calm palette: sage, lavender and blush on warm cream ==================== */
+    :root {
+      --bg: #F7F4F0; --surface: #FFFFFF; --surface-2: #F2EEEA; --border: #E7E1DA;
+      --text: #2B2A33; --text-2: #67636F;
+      --accent: #46746E; --accent-hover: #3B625D; --accent-soft: #E5F0ED;
+      --ok: #3F7D62; --ok-soft: #E3F2EA; --ok-line: rgba(63,125,98,0.28);
+      --amber-bg: #FBEBD3; --amber-text: #855018;
+      --red-bg: #FBE4E6; --red-text: #B4233A;
+      --hero: radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%), linear-gradient(135deg, #4A7C76 0%, #66709F 58%, #946780 100%);
+      --hero-ink: #3E6A65;
+      --chrome: #2B2A33;
+      --calm-glow: radial-gradient(70% 45% at 100% 0%, rgba(233,196,205,0.38) 0%, rgba(233,196,205,0) 70%), radial-gradient(65% 45% at 0% 18%, rgba(190,198,234,0.34) 0%, rgba(190,198,234,0) 70%), radial-gradient(70% 50% at 50% 100%, rgba(186,220,209,0.30) 0%, rgba(186,220,209,0) 70%);
+      --shadow: 0 1px 2px rgba(43,42,51,0.04), 0 6px 18px rgba(43,42,51,0.06);
+    }
+    html.dark {
+      --bg: #131519; --surface: #1C1F24; --surface-2: #252930; --border: #323740;
+      --text: #EEECE8; --text-2: #ADA9B4;
+      --accent: #8EC3BB; --accent-hover: #A9D4CD; --accent-soft: #20332F;
+      --ok: #7ACBA5; --ok-soft: #173229; --ok-line: rgba(122,203,165,0.3);
+      --amber-bg: #3A2B12; --amber-text: #F5CC8A;
+      --red-bg: #3E1A22; --red-text: #F4A3B1;
+      --hero: radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 55%), linear-gradient(135deg, #24443F 0%, #34395A 58%, #4D3445 100%);
+      --hero-ink: #24443F;
+      --chrome: #252930;
+      --calm-glow: radial-gradient(70% 45% at 100% 0%, rgba(162,117,144,0.16) 0%, rgba(162,117,144,0) 70%), radial-gradient(65% 45% at 0% 18%, rgba(108,118,166,0.16) 0%, rgba(108,118,166,0) 70%), radial-gradient(70% 50% at 50% 100%, rgba(78,126,120,0.14) 0%, rgba(78,126,120,0) 70%);
+    }
+    body { background: var(--calm-glow), var(--bg); background-attachment: fixed; }
+    .hero { box-shadow: 0 10px 30px rgba(108,118,166,0.22); }
+    .hero .hero-sub, .hero h1, .hero .hero-title { text-shadow: 0 1px 2px rgba(30,30,50,0.18); }
+    .brand-icon { background: linear-gradient(135deg, #46746E, #8C86BE) !important; }
+    .btn-primary { box-shadow: 0 4px 12px rgba(78,126,120,0.25); }
+    html.dark .btn-primary { box-shadow: none; }
+    .mp-play { background: var(--accent) !important; }
+    html.dark .chip.active, html.dark .btn-primary, html.dark .msg.user { color: #10211E; }
+    .ai-start .big-mic { box-shadow: 0 8px 24px rgba(78,126,120,0.35); }
+    .ess-row { display: flex; align-items: center; gap: 8px; }
+    .ess-chip { gap: 6px; }
+    .ess-chip.active { background: var(--amber-bg) !important; color: var(--amber-text) !important; border-color: transparent !important; }
   </style>
 </head>
 <body>
@@ -2114,6 +2153,7 @@
           careTopic: null,
           shopStatusFilter: 'all',
           shopCatFilter: 'all',
+          shopEss: false,
           shopSearch: '',
           shopStatus: {},
           customShop: [],
@@ -2208,6 +2248,7 @@
         o.homePhase = null;
         o.careTopic = oneOf(p.careTopic, CARE_TOPICS.map(t => t.id), null);
         o.shopStatusFilter = oneOf(p.shopStatusFilter, ['all', 'buy', 'have', 'skip'], 'all');
+        o.shopEss = p.shopEss === true;
         o.shopCatFilter = oneOf(p.shopCatFilter, ['all'].concat(SHOP_CATS), 'all');
         o.shopSearch = str(p.shopSearch, 100);
         if (isObj(p.shopStatus)) {
@@ -2324,7 +2365,7 @@
         const html = document.documentElement;
         html.classList.toggle('dark', isDark());
         const meta = document.getElementById('themeMeta');
-        if (meta) meta.content = isDark() ? '#0C0F1E' : '#3452E1';
+        if (meta) meta.content = isDark() ? '#131519' : '#46746E';
         html.setAttribute('data-font', state.fontOverride === 'system' ? 'system' : 'quicksand');
       }
       if (darkMQ) {
@@ -3028,6 +3069,7 @@
           const st = stOf(i.id);
           if (state.shopStatusFilter !== 'all' && st !== state.shopStatusFilter) return false;
           if (state.shopCatFilter !== 'all' && i.cat !== state.shopCatFilter) return false;
+          if (state.shopEss && !(i.prio > 0)) return false;
           if (q && !(i.name.toLowerCase().includes(q) || (i.tip || '').toLowerCase().includes(q) || (i.need || '').toLowerCase().includes(q))) return false;
           return true;
         });
@@ -3041,6 +3083,7 @@
           <div class="seg seg-full" role="group" aria-label="Filter by status">
             ${[['all', 'All'], ['buy', 'To buy'], ['have', 'Have'], ['skip', 'Skipped']].map(([k, l]) => `<button class="seg-btn ${state.shopStatusFilter === k ? 'active' : ''}" data-act="shopFilter" data-arg="status|${k}" aria-pressed="${state.shopStatusFilter === k}">${l}</button>`).join('')}
           </div>
+          <div class="ess-row"><button class="chip ess-chip ${state.shopEss ? 'active' : ''}" data-act="shopEss" aria-pressed="${state.shopEss}">⭐ Just the essentials <span class="badge">${getShopItems().filter(i => i.prio > 0).length}</span></button>${state.shopEss ? '<span class="src">The must-haves only. Tap again to see everything.</span>' : ''}</div>
           <div class="h-scroll" role="group" aria-label="Filter by category">
             <button class="chip ${state.shopCatFilter === 'all' ? 'active' : ''}" data-act="shopFilter" data-arg="cat|all">All</button>
             ${cats.map(c => `<button class="chip ${state.shopCatFilter === c ? 'active' : ''}" data-act="shopFilter" data-arg="cat|${esc(c)}">${esc(c)}</button>`).join('')}
@@ -4957,6 +5000,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
             toast(`${st === 'have' ? 'Marked as Have' : 'Skipped'}: ${item ? item.name.slice(0, 40) : ''}`, 'Undo', () => { state.shopStatus[id] = prev; save(); refreshAfterStatusChange(); });
           }
         },
+        shopEss() { state.shopEss = !state.shopEss; save(); renderView(); },
         shopFilter(arg) {
           const [t, v] = String(arg).split('|');
           if (t === 'status') state.shopStatusFilter = oneOf(v, ['all', 'buy', 'have', 'skip'], 'all');
@@ -4969,7 +5013,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
           if (!name) return;
           if (state.customShop.length >= 200) { toast('You\'ve reached the 200 custom item limit'); return; }
           state.customShop.push({ id: uid('cs_').replace(/[^A-Za-z0-9_]/g, '').slice(0, 33), name, cat: oneOf(cat && cat.value, SHOP_CATS, 'Custom') });
-          state.shopStatusFilter = 'all'; state.shopCatFilter = 'all'; state.shopSearch = '';
+          state.shopStatusFilter = 'all'; state.shopCatFilter = 'all'; state.shopSearch = ''; state.shopEss = false;
           save(); rerender(); toast('Added to Shop');
           const n = $('newShopName'); if (n) n.focus({ preventScroll: true });
         },
@@ -5375,7 +5419,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
           const start = location.href.split('#')[0];
           const manifest = {
             name: 'Welcoming a New Baby', short_name: 'New Baby', start_url: start, scope: start.replace(/[^/]*$/, ''),
-            display: 'standalone', background_color: '#F3F5FB', theme_color: '#3452E1',
+            display: 'standalone', background_color: '#F7F4F0', theme_color: '#46746E',
             icons: [i192 && { src: i192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, i512 && { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }].filter(Boolean)
           };
           const link = document.createElement('link');

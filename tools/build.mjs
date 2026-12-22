@@ -97,7 +97,7 @@ const manifest = {
   id: './', name: 'Welcoming a New Baby', short_name: 'New Baby',
   description: 'Offline guide for expecting parents: shopping checklist, newborn care, vaccines, postpartum recovery and red flags.',
   start_url: './', scope: './', display: 'standalone', orientation: 'portrait',
-  background_color: '#F3F5FB', theme_color: '#3452E1', lang: 'en', categories: ['health', 'lifestyle', 'education'],
+  background_color: '#F7F4F0', theme_color: '#46746E', lang: 'en', categories: ['health', 'lifestyle', 'education'],
   icons: [
     { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

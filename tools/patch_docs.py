@@ -298,7 +298,7 @@ rep(""" "date": "YYYY-MM-DD" of the test, visit or bill ("" if not visible),""",
 
 # ---------------- Chat answers from the archive ----------------
 rep("""Use it to answer questions about their results, test dates, prescriptions, bills and follow-ups. Quote the value with its unit and the report date and name. If several tests match, list them by date. If it isn't in the archive, say so plainly and don't guess.""",
-    """These values were read from the documents themselves, so answer directly from them: give the actual numbers with units and dates, and describe the trend over time when asked (for example "Hb went from 10.8 g/dL on 20 Apr to 11.6 g/dL on 8 Jun"). Never tell the user to open, check or refer to the files themselves. If several tests match, list them by date. If it isn't in the archive, say so plainly and don't guess.${Reader.count() ? ` ${Reader.count()} documents are still being read in the background; if the answer may be in them, say so and suggest asking again in a few minutes.` : ''}""")
+    """These values were read from the documents themselves, so answer directly from them: give the actual numbers with units and dates, and describe the trend over time when asked (for example "Hb went from X g/dL on the first date to Y g/dL on the next"). Never tell the user to open, check or refer to the files themselves. If several tests match, list them by date. If it isn't in the archive, say so plainly and don't guess.${Reader.count() ? ` ${Reader.count()} documents are still being read in the background; if the answer may be in them, say so and suggest asking again in a few minutes.` : ''}""")
 
 # ---------------- One page: chat on top, reports below ----------------
 rep("""        const rep = state.aiView === 'reports';

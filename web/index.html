@@ -1602,6 +1602,50 @@
     .mini-player { bottom: calc(var(--nav-clear) - 2px); }
     .ai-dock { bottom: calc(var(--nav-clear) - 4px); }
     @media (min-width: 768px) { .bottom-nav { display: none; } .main-col { padding-bottom: 32px; } body.has-mini .main-col { padding-bottom: 110px; } .mini-player { bottom: 16px; } .ai-dock { bottom: 12px; } }
+
+    /* ---- Shop: tappable products with their own Ask AI ---- */
+    .item-open { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-height: 44px; flex: 1 1 auto; min-width: 0; cursor: pointer; border-radius: 10px; padding: 2px 4px 2px 0; -webkit-tap-highlight-color: transparent; }
+    .item-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .item-row:has(.item-open:active) { background: var(--surface-2); }
+    .item-row { transition: background-color .15s ease; }
+    .item-go { display: inline-flex; align-items: center; gap: 4px; font-size: 0.73rem; font-weight: 700; color: var(--accent); }
+    .item-go .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .item-chev { color: var(--text-2); font-size: 1.1rem; line-height: 1; margin: 0 2px 0 -2px; opacity: .6; }
+    .pd-head { display: flex; gap: 12px; align-items: flex-start; }
+    .pd-ico { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; background: var(--accent-soft); }
+    .pd-name { font-size: 1.08rem; font-weight: 800; line-height: 1.3; color: var(--text); }
+    .pd-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .pd-sec { font-size: var(--fs-xs); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); margin-top: 6px; }
+    .pc-wrap { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+    .pc-msgs { display: flex; flex-direction: column; gap: 10px; }
+    .pc-msg { max-width: 92%; padding: 10px 13px; border-radius: 16px; font-size: 0.92rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .pc-msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 6px; }
+    html.dark .pc-msg.user { color: #10201D; }
+    .pc-msg.ai { align-self: flex-start; background: var(--surface-2); color: var(--text); border-bottom-left-radius: 6px; }
+    .pc-msg.ai.err { background: var(--red-bg); color: var(--red-text); }
+    .pc-msg.ai ul { margin: 4px 0 0 18px; padding: 0; } .pc-msg.ai p { margin: 0 0 6px; } .pc-msg.ai p:last-child { margin: 0; }
+    .pc-model { font-size: 0.7rem; color: var(--text-2); margin-top: 6px; }
+    .pc-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+    .pc-chips::-webkit-scrollbar { display: none; }
+    .pc-chip { flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.8rem; font-weight: 600; }
+    .pc-chip:active { background: var(--accent-soft); }
+    .pc-dock { position: sticky; bottom: calc(-1 * env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, transparent, var(--surface) 14px); padding: 14px 0 6px; margin-bottom: -6px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+    .pc-form { display: flex; gap: 8px; align-items: flex-end; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 5px 5px 5px 14px; box-shadow: var(--shadow); }
+    .pc-form textarea { flex: 1; border: 0; background: transparent; resize: none; font: inherit; font-size: 0.95rem; color: var(--text); padding: 9px 0; max-height: 120px; min-height: 22px; outline: none; }
+    .pc-send { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 1.05rem; }
+    .pc-send:disabled { opacity: .45; }
+    .pc-empty { font-size: var(--fs-sm); color: var(--text-2); }
+    .pc-clear { all: unset; cursor: pointer; font-size: 0.75rem; font-weight: 700; color: var(--text-2); }
+
+    .tri .tri-btn.on-have { color: #fff !important; } html.dark .tri .tri-btn.on-have { color: #08241A !important; }
+    .item-pick { display: block; font-size: 0.78rem; font-weight: 600; color: var(--accent); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html.dark .item-pick { color: var(--accent-hover); }
+    .pick-card { display: flex; flex-direction: column; gap: 6px; background: var(--accent-soft); border-radius: var(--r-md); padding: 12px; }
+    .pick-lbl { font-weight: 800; font-size: 0.9rem; color: var(--text); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .pick-row { display: flex; gap: 8px; } .pick-row .input { flex: 1; min-width: 0; background: var(--surface); }
+    .pick-fill { align-self: flex-start; min-height: 40px; padding: 0 8px; }
+    .pc-save { align-self: flex-start; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 0.8rem; margin-top: -2px; }
+    html.dark .pc-save { color: var(--accent-hover); }
   </style>
 </head>
 <body>
@@ -1861,7 +1905,7 @@
       const SHOP_BASE = [
         { id: 's_crib', phase: 0, cat: 'Sleep', prio: 1, name: 'Firm, flat cot or bassinet + fitted sheets', tip: 'Use a firm, flat, waterproof mattress that fits the cot snugly, with a fitted sheet only. No bumpers, pillows, quilts, wedges or soft toys. Keep it in your room for at least the first 6 months.', need: 'The cot needs to meet your country\'s safety standard. Second-hand is fine if it\'s complete and undamaged, but buy a new mattress if you can.' },
         { id: 's_carseat', phase: 0, cat: 'Travel', prio: 2, name: 'Rear-facing infant car seat', tip: 'Install it before the birth and practise. Keep it rear-facing for as long as the seat allows. Never use a second-hand seat that\'s been in a crash or has no history. Don\'t leave the baby sleeping in it for long periods outside the car.', need: 'Yes: it must be an approved infant seat. A car seat is required by law in the US, UK and Australia, and strongly recommended in India.' },
-        { id: 's_diaper', phase: 0, cat: 'Newborn', prio: 3, name: 'Nappies/diapers (newborn + small), wipes, zinc cream', tip: 'Buy one pack of newborn size and move to small quickly. Cotton wool and water work instead of wipes in the first weeks. A plain zinc oxide or petroleum barrier cream prevents most nappy rash.', need: 'Nappies, yes. For cream and wipes, any fragrance-free product works, so baby-branded ones aren\'t needed.' },
+        { id: 's_diaper', phase: 0, cat: 'Newborn', prio: 3, name: 'Disposable diapers: newborn size, tape style', tip: 'Tape style for the first months: it opens flat, is easy to change while the baby lies down and sits below the cord stump. Move to pant style once the baby rolls and wriggles (often around 5–7 months). Newborns use 8–12 a day and outgrow NB size in 2–4 weeks, so buy one or two small packs of two brands, then size up when you see red marks or leaks.', need: 'Yes, baby diapers. Any reputable brand works; pick by fit and how your baby\'s skin reacts.' },
         { id: 's_therm', phase: 0, cat: 'Health', prio: 4, name: 'Digital thermometer', tip: 'Under 3 months, take the temperature under the arm with a digital thermometer (NHS/NICE). A rectal reading is the most accurate (AAP). Forehead strips are unreliable. A reading of 38.0°C (100.4°F) or higher under 3 months means getting seen urgently.', need: 'No: any standard digital thermometer works. You don\'t need a special baby or ear model.' },
         { id: 's_clothes', phase: 0, cat: 'Newborn', prio: 5, name: 'Cotton vests/onesies & sleepsuits (0–3M)', tip: 'Buy 6–8 of each and skip lots of "newborn" sizes, as babies outgrow them fast. Choose envelope necks and front fastenings.', need: 'Any soft cotton clothing works. In India, jhablas are ideal.' },
         { id: 's_mom_pads', phase: 0, cat: 'Mum', prio: 6, name: 'Maternity pads & high-waisted cotton underwear', tip: 'Bleeding after birth (lochia) lasts up to about 6 weeks. Use pads, not tampons or cups, until your check. High-waisted underwear avoids rubbing a C-section scar.', need: 'Yes, use maternity pads: they\'re longer and softer than regular pads.' },
@@ -1878,7 +1922,19 @@
         { id: 's_sack', phase: 2, cat: 'Sleep', prio: 0, name: 'Arms-free sleeping bag', tip: 'Switch from swaddling as soon as the baby shows signs of rolling.', need: 'Choose the right size so the baby can\'t slip down inside.' },
         { id: 's_proof1', phase: 2, cat: 'Proofing', prio: 0, name: 'Socket covers & corner guards', tip: 'Fit them before rolling and scooting start, around month 4.', need: 'Any snug-fitting product works.' },
         { id: 's_proof2', phase: 3, cat: 'Proofing', prio: 0, name: 'Cabinet locks, stair gates & furniture anchors', tip: 'Fit them by month 7, when crawling and pulling up begin. Anchor bookshelves, dressers and TVs to the wall.', need: 'Use wall-mounted gates at the top of stairs, not pressure-fit ones.' },
-        { id: 's_solids', phase: 3, cat: 'Feeding', prio: 0, name: 'High chair (with footrest), bibs & soft spoons', tip: 'Start solids at around 6 months, when the baby sits with support and holds their head steady. A footrest helps safe swallowing.', need: 'No: any stable high chair with a harness works.' }
+        { id: 's_solids', phase: 3, cat: 'Feeding', prio: 0, name: 'High chair (with footrest), bibs & soft spoons', tip: 'Start solids at around 6 months, when the baby sits with support and holds their head steady. A footrest helps safe swallowing.', need: 'No: any stable high chair with a harness works.' },
+        { id: 's_nappy', phase: 0, cat: 'Newborn', prio: 0, name: 'Cloth nappies / langots (cotton or muslin) + 2–4 covers', nameIn: 'Cloth nappies / langots (cotton or muslin) + 2–4 covers', tip: 'Great for daytime at home and nappy-free air time, and gentle on skin. Keep 20–30 soft cotton langots or prefolds and a few waterproof covers. Change as soon as wet, wash in hot water with a mild detergent, and dry in the sun.', need: 'Plain soft cotton works; special cloth-nappy brands are optional.' },
+        { id: 's_wipes', phase: 0, cat: 'Newborn', prio: 0, name: 'Cotton pads or water wipes + nappy rash cream (zinc)', tip: 'In the first weeks, cotton and warm water are gentlest. Choose fragrance-free, alcohol-free wipes later. A plain zinc oxide or petroleum barrier cream at each change prevents most rash.', need: 'No: any fragrance-free product works.' },
+        { id: 's_drysheet', phase: 0, cat: 'Sleep', prio: 0, name: 'Waterproof dry sheets / mattress protectors (3–4)', tip: 'Quick-dry sheets under the baby save the mattress during nappy changes and leaks. Use them flat and tucked in, never loose near the face.', need: 'Any breathable waterproof sheet works; avoid plain plastic sheets on top.' },
+        { id: 's_towel', phase: 0, cat: 'Bath', prio: 0, name: 'Soft cotton baby towels (3–4), incl. a hooded one', tip: 'Thin cotton or muslin towels dry fast and stay soft; a hooded towel keeps the head warm after a bath. Wash before first use and keep them separate from adult towels.', need: 'Any soft, thin cotton towel works.' },
+        { id: 's_tub', phase: 0, cat: 'Bath', prio: 0, name: 'Baby bath tub or bath seat + mug', tip: 'A small tub with a non-slip base, or a bucket-and-mug bath, works well. Test water with your elbow (warm, not hot) and never leave the baby alone, even for a second.', need: 'No: a clean basin or tub works.' },
+        { id: 's_sweater', phase: 0, cat: 'Newborn', prio: 0, name: 'Sweaters, caps, mittens & socks (soft knit)', tip: 'Babies need one more layer than adults. Pick soft cotton-knit or baby wool with front buttons, and a couple of caps and booties for outings and cool nights. Remove the cap indoors and while sleeping so the baby doesn\'t overheat.', need: 'Any soft knitwear works; hand-knitted is fine if it has no loose threads or long ties.' },
+        { id: 's_thermal', phase: 0, cat: 'Newborn', prio: 0, name: 'Thermal inners (cotton-rich) for cold months', tip: 'A thin thermal vest and leggings under a sleepsuit keep the baby warm without bulk. Check the neck or tummy: warm is right, sweaty means too many layers.', need: 'Any soft, cotton-rich thermal works.' },
+        { id: 's_mulmul', phase: 0, cat: 'Newborn', prio: 0, name: 'Mulmul (muslin) cloths, 6–8', tip: 'Big soft muslin squares work as swaddles, burp cloths, feeding covers and light wraps. Wash before use.', need: 'Plain muslin from any shop works.' },
+        { id: 's_oil', reg: 'india', phase: 0, cat: 'Bath', prio: 0, name: 'Baby massage oil (plain, patch-tested)', tip: 'Massage is a lovely routine. Use a plain oil such as coconut or sunflower, patch-test first, and avoid putting oil in the nose, ears or eyes. Mustard oil can irritate newborn skin, so ask your paediatrician first.', need: 'No: plain coconut or sunflower oil works.' },
+        { id: 's_net', reg: 'india', phase: 0, cat: 'Home', prio: 0, name: 'Mosquito net for cot or pram', tip: 'Dengue and malaria are a risk most of the year. A fitted net is the safest protection; don\'t use repellents, coils or vaporisers near young babies without asking your doctor.', need: 'Any fitted net works.' },
+        { id: 's_carrier', phase: 1, cat: 'Travel', prio: 0, name: 'Ergonomic baby carrier or sling', tip: 'Choose one that keeps the baby\'s hips in an M position and face visible and kissable. Try it on with the baby before buying.', need: 'Yes, a proper carrier; check the weight range.' },
+        { id: 's_pram', phase: 1, cat: 'Travel', prio: 0, name: 'Pram or stroller (lie-flat for newborns)', tip: 'Newborns need a lie-flat seat or carrycot. Check brakes, a 5-point harness, a sun canopy and that it folds to fit your car boot or lift.', need: 'Optional: many families manage with a carrier at first.' }
       ];
       const SHOP_CATS = ['Sleep', 'Travel', 'Newborn', 'Health', 'Feeding', 'Mum', 'Laundry', 'Home', 'Bath', 'Play', 'Proofing', 'Custom'];
 
@@ -2607,7 +2663,10 @@
 
       function getShopItems() {
         const custom = state.customShop.map(c => ({ id: c.id, phase: 0, cat: c.cat, prio: 0, name: c.name, tip: '', need: '', custom: true }));
-        return SHOP_BASE.concat([seasonalItem()], custom);
+        const ind = state.region === 'india';
+        const base = SHOP_BASE.filter(i => !i.reg || i.reg === state.region).map(i => (ind && i.id === 's_clothes') ? Object.assign({}, i, { name: 'Cotton jhablas/vests, onesies & sleepsuits (0–3M)' }) : i);
+        const sea = seasonalItem();
+        return base.concat(ind && /net/i.test(sea.name) ? [] : [sea], custom);
       }
       const stOf = id => state.shopStatus[id] || 'buy';
 
@@ -3012,21 +3071,114 @@
         </div>`;
       }
       // Compact list row: serial number + name (badge, tip/edit links) on the left, Buy/Have/Skip on the right.
+
+      // ---- Shop product chats (kept on this device, per product) ----
+      const SHOP_CHAT_KEY = 'welcomingBaby_shopChat';
+      let shopChats = (function () { try { const o = JSON.parse(localStorage.getItem(SHOP_CHAT_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
+      const shopChatOf = id => Array.isArray(shopChats[id]) ? shopChats[id].filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string') : [];
+      const shopChatCount = id => shopChatOf(id).filter(m => m.role === 'user').length;
+      function shopChatSave() {
+        const ids = Object.keys(shopChats).filter(k => shopChatOf(k).length).slice(-40);
+        shopChats = Object.fromEntries(ids.map(k => [k, shopChatOf(k).slice(-30)]));
+        try { localStorage.setItem(SHOP_CHAT_KEY, JSON.stringify(shopChats)); } catch (e) {}
+      }
+      let shopPicks = (function () { try { const o = JSON.parse(localStorage.getItem('welcomingBaby_shopPick') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
+      const pickOf = id => typeof shopPicks[id] === 'string' ? shopPicks[id] : '';
+      function setPick(id, t) { t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 140); if (t) shopPicks[id] = t; else delete shopPicks[id]; try { localStorage.setItem('welcomingBaby_shopPick', JSON.stringify(shopPicks)); } catch (e) {} }
+      let pcBusy = '', pcPartial = '';
+      const SHOP_ICO = { Sleep: '🛏️', Feeding: '🍼', Diapering: '🧷', Clothing: '👕', Bath: '🛁', Health: '🩺', Travel: '🚗', Home: '🏠', Mum: '💗', Play: '🧸', Custom: '🛍️' };
+      function pcChips(it) {
+        return ['Which type or model should I buy?', 'How many do I need, and when?', 'What features matter, and what to avoid?', `Is a premium one worth it in ${getReg().short}?`, 'Safety checks and standards to look for', 'Cheaper alternatives or things I already have?'];
+      }
+      function pcMsgsHtml(id) {
+        const msgs = shopChatOf(id);
+        let h = msgs.map(m => m.role === 'user' ? `<div class="pc-msg user">${esc(m.text)}</div>` : `<div class="pc-msg ai md ${m.err ? 'err' : ''}">${formatMd(m.text)}${m.model && !m.err ? `<div class="pc-model">${esc(m.model)}</div>` : ''}</div>`).join('');
+        const lastAi = msgs.length && msgs[msgs.length - 1].role === 'ai' && !msgs[msgs.length - 1].err;
+        if (lastAi && pcBusy !== id) h += `<button class="pc-save" data-act="pcPick" data-arg="${esc(id)}">📝 Save this to my list</button>`;
+        if (pcBusy === id) h += `<div class="pc-msg ai md" id="pcThinking">${pcPartial ? formatMd(pcPartial) : '<span class="typing" aria-label="Thinking"><i></i><i></i><i></i></span>'}</div>`;
+        return h;
+      }
+      function pcRender(id, scroll) {
+        const box = $('pcMsgs'); if (!box || box.dataset.id !== id) return;
+        box.innerHTML = pcMsgsHtml(id);
+        const has = shopChatOf(id).length;
+        const ch = $('pcChips'); if (ch) ch.style.display = pcBusy ? 'none' : '';
+        const em = $('pcEmpty'); if (em) em.style.display = has || pcBusy ? 'none' : '';
+        const cl = $('pcClear'); if (cl) cl.style.display = has && !pcBusy ? '' : 'none';
+        const sb = $('pcSend'); if (sb) sb.disabled = !!pcBusy;
+        const pb = $('pcPickBtn'); if (pb) pb.style.display = shopChatOf(id).some(m => m.role === 'ai' && !m.err) ? '' : 'none';
+        if (scroll) { const last = box.lastElementChild; if (last) last.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      }
+      function productSys(it) {
+        const reg = getReg();
+        return `You are a calm, practical baby-gear advisor helping a parent decide about one product on their shopping list. ${contextLine()} Product: "${it.name}" (category ${it.cat}${it.prio > 0 ? ', marked essential' : ''}; their status: ${({ buy: 'to buy', have: 'already have', skip: 'skipped' })[stOf(it.id)]}).${it.tip ? ' Guide tip: ' + it.tip : ''}${it.need ? ' Baby-specific or not: ' + it.need : ''} Give specific, useful buying advice for ${reg.name}: types and features to compare, how many to get and when, price bands in local currency as rough ranges, safety standards and recalls to check, what to avoid, and good substitutes. Follow ${reg.authority} and WHO safe-sleep and safety guidance. Don't name or push specific brands unless the user asks; if asked, mention a few well-known options neutrally and say to check current reviews and prices. Use short bullet points and plain words. If a question is about a health concern rather than the product, say to check with their doctor. Stay on this product unless the user changes topic.`;
+      }
+      document.addEventListener('keydown', e => {
+        if (e.target && e.target.id === 'pcInp' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); const f = e.target.closest('form'); if (f) run('pcSend', f); }
+      });
+      document.addEventListener('input', e => { if (e.target && e.target.id === 'pcInp') { e.target.style.height = 'auto'; e.target.style.height = Math.min(120, e.target.scrollHeight) + 'px'; } });
+      let pickBusy = '';
+      async function pickFromChat(id) {
+        const it = getShopItems().find(i => i.id === id);
+        const msgs = shopChatOf(id).filter(m => !m.err);
+        if (!it || !msgs.some(m => m.role === 'ai') || pickBusy) return;
+        pickBusy = id; const b = $('pcPickBtn'); if (b) { b.disabled = true; b.textContent = 'Summing up…'; }
+        try {
+          const conv = msgs.slice(-14).map(m => (m.role === 'user' ? 'Parent: ' : 'Advisor: ') + m.text).join('\n\n').slice(-9000);
+          const res = await geminiOnce([{ text: `Item on the list: "${it.name}". Current note: "${pickOf(id)}".\n\nConversation:\n${conv}` }], 'From this conversation, write the parent\'s shopping decision for this item as one short line for their list, at most 90 characters: type or style, size, quantity and brand only if discussed, e.g. "Tape style, NB size, 2 packs of 24 (try two brands)". Prefer what the parent chose or agreed to; otherwise the advisor\'s main recommendation. No full sentences, no advice. Return ONLY JSON: {"pick": "..."}', true);
+          const o = parseJsonLoose(res.text) || {};
+          const t = String(o.pick || '').trim();
+          if (!t) throw new Error('empty');
+          const old = pickOf(id);
+          setPick(id, t);
+          const inp = $('pickInp'); if (inp) inp.value = pickOf(id);
+          if (state.tab === 'shop') renderShopList();
+          toast('Saved to your list', 'Undo', () => { setPick(id, old); const i2 = $('pickInp'); if (i2) i2.value = old; if (state.tab === 'shop') renderShopList(); });
+        } catch (e) {
+          toast(e && e.kind ? aiErrorText(e).split('.')[0] : 'Couldn\'t sum it up. Type your choice instead');
+        } finally {
+          pickBusy = ''; const b2 = $('pcPickBtn'); if (b2) { b2.disabled = false; b2.textContent = '✨ Fill from chat'; }
+        }
+      }
+      async function productAsk(id, q) {
+        const it = getShopItems().find(i => i.id === id);
+        q = String(q || '').trim().slice(0, 1000);
+        if (!it || !q || pcBusy) return;
+        const list = shopChatOf(id).filter(m => !m.err);
+        list.push({ role: 'user', text: q });
+        shopChats[id] = list; shopChatSave();
+        pcBusy = id; pcPartial = '';
+        const inp = $('pcInp'); if (inp) { inp.value = ''; inp.style.height = ''; }
+        pcRender(id, true);
+        try {
+          const history = list.slice(-12).map(m => ({ role: m.role === 'ai' ? 'model' : 'user', parts: [{ text: m.text }] }));
+          const res = await callGemini(q, t => { pcPartial = splitFollowups(t).text; const el = $('pcThinking'); if (el) el.innerHTML = formatMd(pcPartial); }, { history, sys: productSys(it) });
+          list.push({ role: 'ai', text: splitFollowups(res.text).text.slice(0, 8000), model: res.model });
+        } catch (err) {
+          list.push({ role: 'ai', text: aiErrorText(err), err: true });
+        } finally {
+          shopChats[id] = list.slice(-30); shopChatSave();
+          pcBusy = ''; pcPartial = '';
+          pcRender(id, true);
+          if (state.tab === 'shop') renderShopList();
+        }
+      }
       function itemRowHtml(item, i) {
         const st = stOf(item.id);
         const n = typeof i === 'number' ? i + 1 : '';
         return `
           <div class="item-row st-${st}">
             <span class="item-no" aria-hidden="true">${n}</span>
-            <div class="item-main">
-              <div class="item-name" title="${esc(item.name)}"><span class="mq">${esc(item.name)}</span></div>
-              <div class="item-meta">
-                ${item.prio > 0 ? '<span class="badge warn">Essential</span>' : ''}
-                ${item.custom ? `<span class="badge">${esc(item.cat)}</span>
-                  <button class="tip-btn" data-act="editItem" data-arg="${esc(item.id)}" aria-label="Edit item">Edit</button>
-                  <button class="tip-btn del" data-act="delShop" data-arg="${esc(item.id)}" aria-label="Delete item">Delete</button>`
-                : `<button class="tip-btn" data-act="openTip" data-arg="${esc(item.id)}">Buying tip ›</button>`}
-              </div>
+            <div class="item-main" style="display:flex;align-items:center">
+              <button class="item-open" data-act="openProduct" data-arg="${esc(item.id)}" aria-label="${esc(item.name)}: details and Ask AI">
+                <span class="item-name" title="${esc(item.name)}"><span class="mq">${esc(item.name)}</span></span>
+                ${pickOf(item.id) ? `<span class="item-pick">📝 ${esc(pickOf(item.id))}</span>` : ''}
+                <span class="item-meta">
+                  ${item.prio > 0 ? '<span class="badge warn">Essential</span>' : ''}
+                  ${item.custom ? `<span class="badge">${esc(item.cat)}</span>` : ''}
+                  <span class="item-go">${shopChatCount(item.id) ? '<i class="dot" aria-hidden="true"></i>Chat' : item.custom ? 'Ask AI' : 'Tips &amp; Ask AI'} ›</span>
+                </span>
+              </button>
             </div>
             ${triHtml(item.id, true)}
           </div>`;
@@ -3248,7 +3400,7 @@
           if (state.shopStatusFilter !== 'all' && st !== state.shopStatusFilter) return false;
           if (state.shopCatFilter !== 'all' && i.cat !== state.shopCatFilter) return false;
           if (state.shopEss && !(i.prio > 0)) return false;
-          if (q && !(i.name.toLowerCase().includes(q) || (i.tip || '').toLowerCase().includes(q) || (i.need || '').toLowerCase().includes(q))) return false;
+          if (q && !(i.name.toLowerCase().includes(q) || pickOf(i.id).toLowerCase().includes(q) || (i.tip || '').toLowerCase().includes(q) || (i.need || '').toLowerCase().includes(q))) return false;
           return true;
         });
       }
@@ -5207,7 +5359,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
       }
       let pendingDriveOpen = '', modalReturn = '';
       let chatShowAll = false;
-      async function callGemini(question, onChunk) {
+      async function callGemini(question, onChunk, opts) {
         if (navigator.onLine === false) throw aiError('offline');
         const key = String(state.aiSettings.apiKey || '').trim();
         if (!key && !inGeminiCanvas()) throw aiError('nokey');
@@ -5235,7 +5387,8 @@ Several pages belong to one document. If something is unreadable, leave it empty
         } catch (e) {}
         const factBlock = facts.length ? `\n\nVERIFIED RESULTS for this question, copied exactly from the user's documents and sorted oldest to newest:\n${facts.map(x => `- ${x.date || 'undated'}: ${x.name} = ${x.value}${x.unit ? ' ' + x.unit : ''}${x.range ? ' (ref ' + x.range + ')' : ''}${x.flag ? ' [' + x.flag + ']' : ''} — "${x.title}"`).join('\n')}\nUse ONLY these numbers and dates for this test. Do not add, round, average or estimate any other value. The app shows this exact table under your answer, so just describe the trend in 2 to 4 short bullets.` : '';
         const sysFull = arch ? sys + `\n\nThe user's own saved reports archive (today is ${ymd(todayParts().t)}). These values were read from the documents themselves, so answer directly from them: give the actual numbers with units and dates, and describe the trend over time when asked (for example "Hb went from X g/dL on the first date to Y g/dL on the next"). Never tell the user to open, check or refer to the files themselves. If several tests match, list them by date. If it isn't in the archive, say so plainly and don't guess.${Reader.count() ? ` ${Reader.count()} documents are still being read in the background; if the answer may be in them, say so and suggest asking again in a few minutes.` : ''} Don't diagnose; suggest discussing out-of-range values with their doctor.\n${arch}` : sys;
-        const payload = JSON.stringify({ contents: history, systemInstruction: { parts: [{ text: sysFull + factBlock + trendBlock + (arch ? '\n\nStrict rule: every number you mention about the user must appear word for word in the archive above. If it does not, say you could not find it.' : '') }] }, generationConfig: { temperature: arch ? 0.2 : 0.6, maxOutputTokens: deep ? 2048 : 900 } });
+        let payload = JSON.stringify({ contents: history, systemInstruction: { parts: [{ text: sysFull + factBlock + trendBlock + (arch ? '\n\nStrict rule: every number you mention about the user must appear word for word in the archive above. If it does not, say you could not find it.' : '') }] }, generationConfig: { temperature: arch ? 0.2 : 0.6, maxOutputTokens: deep ? 2048 : 900 } });
+        if (opts && opts.history && opts.sys) payload = JSON.stringify({ contents: opts.history, systemInstruction: { parts: [{ text: opts.sys }] }, generationConfig: { temperature: 0.5, maxOutputTokens: deep ? 2048 : 1100 } });
         const FIRST_MS = deep ? 45000 : 20000, IDLE_MS = 20000;
 
         let lastErr = aiError('unknown');
@@ -5507,6 +5660,39 @@ Several pages belong to one document. If something is unreadable, leave it empty
             <div class="callout"><strong>Not medical advice.</strong> It's an educational aid and doesn't replace your pediatrician, midwife or OB-GYN. Recommendations differ by country and change over time, so always follow your clinician. Content last reviewed December 2026.</div>
             <div class="src">Your data stays on this device. Nothing is sent anywhere unless you use Ask AI, which sends your question (and, when you scan a document, its pages) to Google Gemini.</div>`];
         },
+        product(id) {
+          const it = getShopItems().find(i => i.id === id);
+          if (!it) return ['Product', '<div class="callout">Item not found.</div>'];
+          const ai = aiReady();
+          const has = shopChatOf(id).length;
+          return [it.custom ? 'Your item' : 'Product', `
+            <div class="stack" style="gap:12px">
+              <div class="pd-head"><div class="pd-ico" aria-hidden="true">${SHOP_ICO[it.cat] || '🛍️'}</div>
+                <div style="min-width:0"><div class="pd-name">${esc(it.name)}</div>
+                <div class="pd-badges"><span class="badge">${esc(it.cat)}</span>${it.prio > 0 ? '<span class="badge warn">Essential</span>' : ''}${typeof it.phase === 'number' && PHASES[it.phase] ? `<span class="badge">${esc(PHASES[it.phase].title)}</span>` : ''}</div></div></div>
+              <div id="tipTri">${triHtml(it.id)}</div>
+              ${it.tip ? `<div class="callout"><strong>💡 Buying tip</strong><br>${esc(it.tip)}</div>` : ''}
+              ${it.need ? `<div class="callout ok"><strong>Do I need a baby-specific one?</strong> ${esc(it.need)}</div>` : ''}
+              <form class="pick-card" data-submit="pickSave" data-arg="${esc(it.id)}">
+                <label class="pick-lbl" for="pickInp">📝 My choice <span class="src">shows on your list</span></label>
+                <div class="pick-row"><input id="pickInp" class="input" maxlength="140" value="${esc(pickOf(it.id))}" placeholder="${esc(it.id === 's_diaper' ? 'e.g. Tape style, NB size, 2 packs' : 'e.g. type, size, how many, brand')}" /><button class="btn btn-primary" type="submit">Save</button></div>
+                <button type="button" class="btn btn-ghost pick-fill" id="pcPickBtn" data-act="pcPick" data-arg="${esc(it.id)}" style="${shopChatOf(it.id).some(m => m.role === 'ai' && !m.err) ? '' : 'display:none'}">✨ Fill from chat</button>
+              </form>
+              ${it.custom ? `<div class="row-wrap"><button class="btn btn-soft" data-act="editItem" data-arg="${esc(it.id)}">✏️ Edit</button><button class="btn btn-soft rep-del" data-act="delShop" data-arg="${esc(it.id)}">🗑️ Delete</button></div>` : ''}
+              <div class="pc-wrap">
+                <div class="row-between"><div class="sec-title" style="font-size:1rem">💬 Ask AI about this</div><button class="pc-clear" id="pcClear" data-act="pcClear" data-arg="${esc(id)}" style="${has ? '' : 'display:none'}">Clear chat</button></div>
+                <div class="pc-empty" id="pcEmpty" style="${has ? 'display:none' : ''}">${ai ? 'Ask anything about this item: which type to pick, how many, safety, price or alternatives. Gemini knows your due date and region.' : 'Add your free Gemini key in ⚙️ Settings to chat about this item.'}</div>
+                <div class="pc-msgs" id="pcMsgs" data-id="${esc(id)}" aria-live="polite">${pcMsgsHtml(id)}</div>
+                <div class="pc-dock">
+                  <div class="pc-chips" id="pcChips" role="group" aria-label="Suggested questions">${pcChips(it).map((c, i) => `<button class="pc-chip" data-act="pcChip" data-arg="${esc(id)}|${i}">${esc(c)}</button>`).join('')}</div>
+                  <form class="pc-form" data-submit="pcSend" data-arg="${esc(id)}">
+                    <textarea id="pcInp" rows="1" maxlength="1000" placeholder="Ask anything about this item…" aria-label="Ask AI about ${esc(it.name)}" enterkeyhint="send"></textarea>
+                    <button class="pc-send" id="pcSend" type="submit" aria-label="Send" ${pcBusy ? 'disabled' : ''}>➤</button>
+                  </form>
+                </div>
+              </div>
+            </div>`];
+        },
         tip(id) {
           const it = getShopItems().find(i => i.id === id);
           if (!it) return ['Buying tip', '<div class="callout">Item not found.</div>'];
@@ -5696,7 +5882,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
       function refreshAfterStatusChange() {
         renderChrome();
         if (state.tab === 'shop') renderShopList(); else { const y = window.scrollY; renderView(); window.scrollTo(0, y); }
-        if (modalType === 'tip') { const t = $('tipTri'); const id = t && t.querySelector('[data-arg]') && t.querySelector('[data-arg]').getAttribute('data-arg').split('|')[0]; if (t && id) t.innerHTML = triHtml(id); }
+        if (modalType === 'tip' || modalType === 'product') { const t = $('tipTri'); const id = t && t.querySelector('[data-arg]') && t.querySelector('[data-arg]').getAttribute('data-arg').split('|')[0]; if (t && id) t.innerHTML = triHtml(id); }
       }
 
       const ACTIONS = {
@@ -5927,7 +6113,13 @@ Several pages belong to one document. If something is unreadable, leave it empty
         closeCare() { state.careTopic = null; save(); renderView(); scrollTopNow(); },
         openModal(type) { openModal(type); },
         closeModal() { closeModal(); },
-        openTip(id) { openModal('tip', id); },
+        openTip(id) { openModal('product', id); },
+        openProduct(id) { openModal('product', id); },
+        pcChip(arg) { const [id, i] = String(arg || '').split('|'); const it = getShopItems().find(x => x.id === id); if (!it) return; const q = pcChips(it)[+i]; if (q) productAsk(id, q); },
+        pcPick(id) { pickFromChat(String(id || '')); },
+        pickSave(f) { const id = f && f.getAttribute('data-arg'); const inp = $('pickInp'); if (!id || !inp) return; setPick(id, inp.value); inp.blur(); if (state.tab === 'shop') renderShopList(); toast(pickOf(id) ? 'Saved to your list' : 'Choice cleared'); },
+        pcSend(f) { const id = f && f.getAttribute('data-arg'); const inp = $('pcInp'); if (id && inp) productAsk(id, inp.value); },
+        pcClear(id) { delete shopChats[id]; shopChatSave(); pcRender(id); if (state.tab === 'shop') renderShopList(); },
         editItem(id) { openModal('editItem', id); },
         toastAction() { const fn = toastAction; toastAction = null; $('toast').classList.add('hidden'); if (fn) fn(); },
         openShopFilter(st) {
@@ -5977,6 +6169,7 @@ Several pages belong to one document. If something is unreadable, leave it empty
           const st = state.shopStatus[id];
           delete state.shopStatus[id];
           lastDeleted = { item, idx, st };
+          if (modalType === 'product') closeModal();
           save(); rerender();
           toast('Item deleted', 'Undo', () => {
             if (!lastDeleted) return;
